@@ -1,0 +1,125 @@
+==============================================================================
+ REVS CLIPPER STUDIO v0.1 — MASTER EDITION (V)
+ KULLANIM KILAVUZU VE PRATİK REHBER
+==============================================================================
+
+Revs Media Studio (R) ve Revs Novel Studio (E) masaüstü ekosisteminin 3. üyesi
+olan Revs Clipper Studio (V) uygulamasına hoş geldiniz!
+
+Bu kılavuz, oyun oynarken sıfır FPS kaybıyla klip almanız, kliplerinizi 120 FPS
+akıcılıkta kırpmanız ve arkadaşlarınızla tek tıkla paylaşmanız için gereken tüm
+bilgileri içerir.
+
+------------------------------------------------------------------------------
+1. UYGULAMANIN ÇALIŞMA MANTIĞI (%100 RAM BUFFER)
+------------------------------------------------------------------------------
+Uygulama açıldığında arka planda Replay Buffer (Arabellek) başlar.
+- Diskinize (SSD/HDD) geçici hiçbir dosya yazılmaz (0 Disk I/O).
+- Görüntü ve ses yalnızca RAM üzerinde dairesel olarak tutulur.
+- Bir dakikalık 1080p 60FPS tampon RAM'de yalnızca ~90-120 MB yer kaplar.
+- Kısayol tuşuna bastığınızda RAM'deki son 15s/30s/60s dilim anında (0.2 sn)
+  kayıpsız stream-copy ile MP4 olarak diske yazılır.
+
+------------------------------------------------------------------------------
+2. KISAYOL TUŞLARI (DEFAULT HOTKEYS)
+------------------------------------------------------------------------------
+Oyun tam ekranda çalışırken bile aşağıdaki tuşlar aktiftir:
+
+  [F8]       : Ana Klip Tuşu (Arayüzde seçili varsayılan sürede klip alır)
+  [F7]       : Son 15 saniyeyi doğrudan kaydet
+  [F9]       : Son 30 saniyeyi doğrudan kaydet
+  [F10]      : Son 1 dakikayı (60 sn) doğrudan kaydet
+  [F11]      : Oyun içi anlık PNG Ekran Görüntüsü al (Panoya kopyalanır)
+  [F6]       : Klip zaman çizgisine "Vuruş İşareti (💎 Marker)" bırak
+  [Alt + M]  : Mikrofon kaydını anında Aç / Kapat
+  [Mouse 4]  : İsteğe bağlı olarak atanabilen oyuncu faresi yan tuşu 1
+  [Mouse 5]  : İsteğe bağlı olarak atanabilen oyuncu faresi yan tuşu 2
+
+* Tuşları değiştirmek için: "Kısayollar & Ses" sekmesine geçin, ilgili kutucuğa
+  tıklayın ve klavyenizden veya farenizden yeni bir tuşa basın.
+
+------------------------------------------------------------------------------
+3. VİDEO İZLEME VE 120 FPS STÜDYO OYNATICI
+------------------------------------------------------------------------------
+"Kliplerim" sekmesinde bir klibe tıklayarak "Stüdyo Oynatıcı" sekmesine geçebilirsiniz.
+
+Oynatıcı Klavye Kısayolları:
+  [Boşluk] (Space) : Oynat / Duraklat
+  [Sol Ok]         : 5 saniye geri sar
+  [Sağ Ok]         : 5 saniye ileri sar
+  [,] (Virgül)     : Bir kare geriye git (Önceki Kare)
+  [.] (Nokta)      : Bir kare ileriye git (Sonraki Kare)
+  [I]              : Kırpma başlangıç noktasını (In) şu anki kare yap
+  [O]              : Kırpma bitiş noktasını (Out) şu anki kare yap
+
+Oynatma Hızı:
+  Oynatıcı kontrol çubuğundan 0.25x (Ağır Çekim), 0.5x, 1.0x, 1.5x, 2.0x
+  seçenekleriyle vuruş anlarınızı yavaşlatılmış çekimde inceleyebilirsiniz.
+
+Vuruş İşaretleyicileri (💎 Diamonds):
+  Zaman çizelgesi üzerinde elmas simgeleri kritik vuruş ve kill anlarını gösterir.
+  Elmasa tıkladığınızda oynatıcı doğrudan o saniyeye atlar.
+
+------------------------------------------------------------------------------
+4. 1 SANİYEDE KAYIPSIZ KIRPMA (LOSSLESS TRIM)
+------------------------------------------------------------------------------
+1. Videoyu izlerken kırpmak istediğiniz başlangıç anında [I] tuşuna basın.
+2. Bitiş anına gelip [O] tuşuna basın.
+3. Sağdaki panelden:
+   - "✂️ Kayıpsız Kırp & Yeni Klip Kaydet" butonuna basarak yeni bir dosya oluşturun, veya
+   - "✂️ Kırp & Orijinalin Üzerine Yaz" butonuna basarak klibi güncelleyin.
+* Yeniden render/encode beklenmez; FFmpeg stream-copy ile 1 saniyede biter!
+
+------------------------------------------------------------------------------
+5. DISCORD VE WHATSAPP'A DOĞRUDAN VİDEO YAPIŞTIRMA (CTRL+V)
+------------------------------------------------------------------------------
+Revs Clipper Studio, Windows'un özel dosya kopyalama panosunu (CF_HDROP) destekler.
+- Klip kartındaki veya oynatıcıdaki "📋 Panoya Kopyala" butonuna basın.
+- Discord, WhatsApp veya Telegram sohbet penceresine geçin.
+- Doğrudan [Ctrl + V] yapın; video dosyası otomatik olarak eklenir!
+
+Discord 10 MB Sınırı:
+- Oynatıcıdaki "📦 Discord < 10 MB Küçült & Kopyala" butonuna tıklayın.
+- Video donanım ivmesiyle birkaç saniyede <10 MB altına sıkıştırılır ve
+  panoya kopyalanır. Doğrudan Discord'da Ctrl+V yapabilirsiniz.
+
+------------------------------------------------------------------------------
+6. KAYIT DOSYALARI VE KLASÖR DÜZENİ
+------------------------------------------------------------------------------
+Tüm kayıtlarınız kullanıcı klasörünüz altında tutulur:
+  C:\Users\<Kullanıcı>\Revs_Clipper_Library\
+    ├── Clips\         -> Oyunlara göre ayrılmış ham klipler (Valorant, CS2 vb.)
+    ├── Exports\       -> Kırpılmış ve Discord için sıkıştırılmış videolar
+    ├── Screenshots\   -> F11 ile veya Snapshot ile alınan PNG fotoğraflar
+    ├── Thumbnails\    -> Her video için otomatik üretilen kapak resimleri
+    └── clips_index.json -> Klip meta verileri ve favoriler
+
+------------------------------------------------------------------------------
+7. TEMALAR VE ARKA PLAN STİLLERİ
+------------------------------------------------------------------------------
+"Ayarlar & Sistem" sekmesinden Revs Media Studio ile %100 uyumlu 8 ekosistem
+temasından ve hareketli dinamik arka plan efektlerinden birini seçebilirsiniz:
+
+Temalar:
+- 🟣 Siber Mor (Purple - Varsayılan Master Tema)
+- 🔵 Neon Camgöbeği (Cyan)
+- ⚪ OLED Yüksek Kontrast Monokrom (OLED)
+- 🟢 Zümrüt Yeşili (Emerald)
+- 🔴 Crimson / Neon Yakut (Crimson)
+- 🌸 Sakura / Neon Pembe (Sakura)
+- 🔷 Kobalt Mavisi (Blue)
+- 🟡 Amber / Siber Turuncu (Amber)
+
+Arka Plan Efektleri:
+- Aurora (Kozmik Kuzey Işıkları Akışı)
+- Cyber Grid (Fütüristik Perspektif Izgarası)
+- Hologram (Siber Parazit ve Işık Dalgası)
+- Sade / Kapalı (Minimum Kaynak Tüketimi)
+
+Ayrıca klip silme ve yeniden adlandırma işlemleri tarayıcı pop-up'ları yerine
+tamamen temaya uygun özel stüdyo modalleri üzerinden güvenle gerçekleştirilir.
+
+------------------------------------------------------------------------------
+İyi oyunlar ve harika klipler dileriz!
+Revs Clipper Studio Master Edition v0.1
+==============================================================================

@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="purple" data-bg-style="aurora">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Revs Clipper Studio v1.0 Master Edition</title>
+  <link rel="icon" type="image/png" href="app_icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ==================== FRAMELESS RESIZE HANDLES ==================== -->
+  <div class="win-resize-handle win-resize-r no-drag" data-resize="r" title="Genişlet"></div>
+  <div class="win-resize-handle win-resize-b no-drag" data-resize="b" title="Yükselt"></div>
+  <div class="win-resize-handle win-resize-l no-drag" data-resize="l" title="Genişlet"></div>
+  <div class="win-resize-handle win-resize-t no-drag" data-resize="t" title="Yükselt"></div>
+  <div class="win-resize-handle win-resize-br no-drag" data-resize="br" title="Boyutlandır"></div>
+  <div class="win-resize-handle win-resize-bl no-drag" data-resize="bl" title="Boyutlandır"></div>
+  <div class="win-resize-handle win-resize-tr no-drag" data-resize="tr" title="Boyutlandır"></div>
+  <div class="win-resize-handle win-resize-tl no-drag" data-resize="tl" title="Boyutlandır"></div>
+
+  <!-- ==================== CUSTOM TITLEBAR (36px) ==================== -->
+  <header class="custom-titlebar pywebview-drag-region">
+    <div class="custom-titlebar-left pywebview-drag-region">
+      <img src="app_icon_purple.png" alt="Icon" class="custom-titlebar-icon" onerror="this.src='app_icon.png'">
+      <span class="custom-titlebar-title">REVS CLIPPER STUDIO <small>v1.0 MASTER EDITION</small></span>
+      <div class="titlebar-game-pill" id="titlebar-game-pill">
+        <span class="pill-dot live-pulse-badge"></span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>
+        <span id="titlebar-game-text">Genel Oyun</span>
+      </div>
+    </div>
+    <div class="custom-titlebar-center pywebview-drag-region"></div>
+    <div class="window-controls">
+      <button class="win-btn win-btn-min" id="win-btn-min" type="button" title="Simge Durumuna Küçült" aria-label="Küçült">
+        <svg width="11" height="11" viewBox="0 0 12 12"><rect y="5" width="12" height="2" fill="currentColor"/></svg>
+      </button>
+      <button class="win-btn win-btn-max" id="win-btn-max" type="button" title="Ekranı Kapla / Geri Yükle" aria-label="Ekranı Kapla">
+        <svg id="win-icon-max" width="11" height="11" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" rx="1"/></svg>
+      </button>
+      <button class="win-btn win-btn-close" id="win-btn-close" type="button" title="Kapat" aria-label="Kapat">
+        <svg width="11" height="11" viewBox="0 0 12 12"><path d="M1.5 1.5L10.5 10.5M10.5 1.5L1.5 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== APP SHELL ==================== -->
+  <div class="app-layout">
+
+    <!-- Left Sidebar (244px) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="app_icon_purple.png" alt="Logo" class="brand-logo" onerror="this.src='app_icon.png'">
+        <div class="brand-text">
+          <h1>REVS CLIPPER</h1>
+          <span>MASTER EDITION</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <div class="nav-item active" id="nav-klipler" data-tab="tab-klipler">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
+          <span class="nav-label">Kliplerim</span>
+          <span class="nav-count-badge" id="nav-clips-count">0</span>
+        </div>
+        <div class="nav-item" id="nav-oynatici" data-tab="tab-oynatici">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          <span class="nav-label">Stüdyo Oynatıcı</span>
+        </div>
+        <div class="nav-item" id="nav-tampon" data-tab="tab-tampon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span class="nav-label">Kayıt &amp; Tampon</span>
+          <span class="nav-pulse-dot" id="nav-tampon-dot"></span>
+        </div>
+        <div class="nav-item" id="nav-ayarlar" data-tab="tab-ayarlar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.51 1.65 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="nav-label">Ayarlar</span>
+        </div>
+      </nav>
+
+      <!-- Sol Menü Canlı Arabellek Kartı -->
+      <div class="sidebar-buffer-card" id="sidebar-buffer-card">
+        <div class="sb-buf-top">
+          <span class="sb-buf-title">CANLI ARABELLEK</span>
+          <span class="sb-buf-chip" id="sidebar-enc-fps">NVENC • 60 FPS</span>
+        </div>
+        <div class="sb-buf-game" id="sidebar-game-name">Genel_Oyun</div>
+        <div class="sb-ram-row">
+          <div class="sb-ram-track">
+            <div class="sb-ram-fill" id="sidebar-ram-bar" style="width: 0%;"></div>
+          </div>
+          <span class="sb-ram-text" id="sidebar-ram-text">0 MB</span>
+        </div>
+        <div class="sb-audio-pill" id="sidebar-audio-mode">
+          <span class="sb-audio-dot"></span>
+          <span id="sidebar-audio-label">WASAPI İzolasyon Aktif</span>
+        </div>
+      </div>
+
+      <!-- Alt Aksiyon Satırı -->
+      <div class="sidebar-footer">
+        <button class="btn-sidebar-action" id="btn-open-clips-folder" type="button" title="Kütüphane Klasörünü Aç">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Kütüphane</span>
+        </button>
+        <button class="btn-sidebar-action btn-sidebar-gear" id="btn-open-settings" type="button" title="Hızlı Ayarlar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.51 1.65 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Ambient Background Layer -->
+    <div class="ambient-bg-layer" id="ambient-bg-layer">
+      <div class="ambient-aurora-layer"></div>
+      <div class="ambient-grid-layer"></div>
+      <div class="ambient-hologram-layer">
+        <svg class="hologram-svg" viewBox="0 0 800 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(560, 260)">
+            <g class="holo-spin-ring">
+              <circle cx="0" cy="0" r="195" stroke="currentColor" stroke-width="1.5" stroke-dasharray="14 8" opacity="0.4"/>
+              <circle cx="0" cy="0" r="160" stroke="currentColor" stroke-width="1" opacity="0.28"/>
+              <circle cx="0" cy="0" r="128" stroke="currentColor" stroke-width="2.2" stroke-dasharray="45 15 12 15" opacity="0.45"/>
+              <circle cx="0" cy="0" r="92" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 6" opacity="0.35"/>
+            </g>
+            <circle cx="0" cy="0" r="56" stroke="currentColor" stroke-width="1.6" opacity="0.5"/>
+            <circle cx="0" cy="0" r="20" fill="currentColor" opacity="0.25"/>
+            <polygon points="-6,-10 13,0 -6,10" fill="currentColor" opacity="0.7"/>
+          </g>
+          <path d="M 10 385 Q 150 285, 290 375 T 550 345 T 790 325" stroke="currentColor" stroke-width="2" opacity="0.35" fill="none"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="content-container">
+
+        <!-- ================================================================= -->
+        <!-- TAB 1: KLİPLERİM -->
+        <!-- ================================================================= -->
+        <section class="tab-section active" id="tab-klipler">
+          <!-- Son Klip Vitrini (Hero Showcase) -->
+          <div class="hero-showcase-card" id="latest-clip-hero" style="display:none;">
+            <img class="hero-backdrop-img" id="hero-backdrop-img" src="app_icon.png" alt="">
+            <div class="hero-backdrop-scrim"></div>
+            <div class="hero-showcase-inner">
+              <div class="hero-thumb-frame" id="hero-thumb-trigger" title="Stüdyo Oynatıcıda Aç">
+                <img id="hero-thumb-img" src="app_icon.png" alt="Son Klip" onerror="this.src='app_icon.png'">
+                <div class="hero-play-overlay">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </div>
+                <span class="badge-dur" id="hero-clip-dur">0:00</span>
+              </div>
+
+              <div class="hero-info-col">
+                <div class="hero-kicker-row">
+                  <span class="hero-live-badge live-pulse-badge">SON KLİP</span>
+                  <span class="hero-game-chip" id="hero-clip-game">Revs Demo</span>
+                  <span class="hero-lib-stats">
+                    <strong id="stat-total-clips">0</strong> Klip • <strong id="stat-total-storage">0 MB</strong>
+                  </span>
+                </div>
+                <h1 class="hero-clip-title" id="hero-clip-title">Klip Hazır</h1>
+                <p class="hero-clip-meta" id="hero-clip-meta">1920x1080 • 60 FPS • Çok Kanallı Ses</p>
+                <div class="hero-cta-row">
+                  <button class="btn btn-primary" id="btn-hero-watch" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <span>Oynat &amp; Kırp</span>
+                  </button>
+                  <button class="btn btn-secondary" id="btn-hero-copy" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Discord'a Kopyala</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tek Satır Filtre & Arama Barı -->
+          <div class="toolbar-wrap">
+            <div class="toolbar-group">
+              <select class="select-ctrl" id="filter-game-select">
+                <option value="all">Tüm Oyunlar</option>
+              </select>
+              <div class="pills-bar" id="filter-duration-pills">
+                <button class="filter-pill active" type="button" data-filter="all">Tümü</button>
+                <button class="filter-pill" type="button" data-filter="15s">15 sn</button>
+                <button class="filter-pill" type="button" data-filter="30s">30 sn</button>
+                <button class="filter-pill" type="button" data-filter="60s">1 dk+</button>
+                <button class="filter-pill" type="button" data-filter="favorite">Favoriler</button>
+                <button class="filter-pill" type="button" data-filter="trimmed">Kırpılanlar</button>
+              </div>
+            </div>
+            <div class="toolbar-group">
+              <div class="search-wrap">
+                <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" class="search-ctrl" id="search-clips-input" placeholder="Klip ara...">
+              </div>
+              <button class="btn btn-secondary btn-icon-only active-view-btn" id="btn-view-grid" type="button" title="Izgara Görünümü">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              </button>
+              <button class="btn btn-secondary btn-icon-only" id="btn-view-list" type="button" title="Liste Görünümü">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Klip Kartları -->
+          <div class="clips-grid" id="clips-list-container"></div>
+          <div class="empty-state card" id="clips-empty-state" style="display: none;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.55; margin-bottom:10px;"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 15 12 10 15 10 9"/></svg>
+            <h3>Henüz Klip Bulunmuyor</h3>
+            <p style="color: var(--text-muted); margin-top:4px;">Oyun oynarken <strong style="color:var(--accent);">F8</strong> tuşuna basarak anında klip kaydedin.</p>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 2: STÜDYO OYNATICI & SÜRÜKLENEBİLİR KIRPMA -->
+        <!-- ================================================================= -->
+        <section class="tab-section" id="tab-oynatici">
+          <div class="player-grid">
+            <div class="player-screen-box glass-surface">
+              <div class="player-header-bar">
+                <div class="player-header-left">
+                  <span class="badge-tag inline-badge" id="player-game-badge">Oyun</span>
+                  <strong id="player-clip-title" class="player-title-text">Klip Seçilmedi</strong>
+                  <button class="btn-rename-pill" id="btn-rename-active-clip" type="button" title="Klibi Yeniden Adlandır">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    <span>Yeniden Adlandır</span>
+                  </button>
+                </div>
+                <div class="player-meta-specs">
+                  <span id="player-res-fps">1080p • 60 FPS</span>
+                  <span class="meta-dot">•</span>
+                  <span id="player-size">0 MB</span>
+                </div>
+              </div>
+
+              <!-- Video Sahnesi -->
+              <div class="video-screen cinema-stage" id="video-wrapper">
+                <video id="studio-video" crossorigin="anonymous" playsinline preload="auto"></video>
+
+                <!-- Merkez Oynat/Durdur Dalgalanma Göstergesi -->
+                <div class="cinema-center-indicator" id="cinema-center-indicator">
+                  <div class="indicator-icon-wrap" id="indicator-icon-wrap"></div>
+                </div>
+
+                <!-- Otomatik Gizlenen Sinema Barı + Sürüklenebilir In/Out Tutamaçları -->
+                <div class="cinema-overlay-controls yt-cinema-bar" id="cinema-overlay-controls">
+                  <div class="yt-cinema-timeline-wrap" id="timeline-seek-wrap">
+                    <input type="range" class="yt-cinema-seek" id="cinema-seek-slider" min="0" max="100" step="0.1" value="0">
+                    <div class="timeline-bar" id="timeline-track">
+                      <div class="timeline-fill" id="timeline-played"></div>
+                      <div class="timeline-trim-selection" id="timeline-trim-region"></div>
+                    </div>
+                    <div class="trim-drag-handle trim-handle-in" id="trim-handle-in" title="Kırpma Başlangıcı (Sürükle)" style="left: 0%;">
+                      <span class="trim-handle-grip"></span>
+                    </div>
+                    <div class="trim-drag-handle trim-handle-out" id="trim-handle-out" title="Kırpma Bitişi (Sürükle)" style="left: 100%;">
+                      <span class="trim-handle-grip"></span>
+                    </div>
+                  </div>
+
+                  <div class="yt-cinema-bottom-row">
+                    <div class="yt-cinema-left">
+                      <button class="yt-ctrl-icon-btn yt-ctrl-play-main" id="ctrl-btn-play" type="button" title="Oynat / Duraklat (Space)">
+                        <svg id="cinema-play-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                        <svg id="cinema-pause-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                      </button>
+                      <button class="yt-ctrl-icon-btn" id="ctrl-btn-back5" type="button" title="5 Saniye Geri">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg>
+                      </button>
+                      <button class="yt-ctrl-icon-btn" id="ctrl-btn-fwd5" type="button" title="5 Saniye İleri">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg>
+                      </button>
+                      <button class="yt-ctrl-icon-btn" id="ctrl-btn-prevframe" type="button" title="1 Kare Geri (,)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="4" y="4" width="2.5" height="16"/></svg>
+                      </button>
+                      <button class="yt-ctrl-icon-btn" id="ctrl-btn-nextframe" type="button" title="1 Kare İleri (.)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="17.5" y="4" width="2.5" height="16"/></svg>
+                      </button>
+
+                      <div class="yt-cinema-vol-group">
+                        <button class="yt-ctrl-icon-btn" id="ctrl-btn-mute" type="button" title="Sesi Kapat / Aç (M)">
+                          <svg id="cinema-vol-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                        </button>
+                        <input type="range" class="studio-fader yt-cinema-vol-slider" id="ctrl-vol-slider" min="0" max="100" value="100" title="Ses Seviyesi">
+                      </div>
+
+                      <span class="yt-cinema-time" id="cinema-time-display">
+                        <span id="player-current-time">0:00</span> / <span id="player-total-duration">0:00</span>
+                      </span>
+                    </div>
+
+                    <div class="yt-cinema-right">
+                      <div class="popover-btn-wrapper">
+                        <button class="yt-pill-btn dropdown-toggle-btn" id="btn-ratio-dropdown" type="button" title="En-Boy Oranı">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/></svg>
+                          <strong id="current-ratio-label">Varsayılan</strong>
+                        </button>
+                        <div class="dropdown-popover-menu" id="menu-ratio-popover">
+                          <button class="popover-item active" type="button" data-ratio="fit">Varsayılan (Orijinal)</button>
+                          <button class="popover-item" type="button" data-ratio="16-9">16:9 Geniş Ekran</button>
+                          <button class="popover-item" type="button" data-ratio="21-9">21:9 Sinema</button>
+                          <button class="popover-item" type="button" data-ratio="4-3">4:3 Klasik</button>
+                          <button class="popover-item" type="button" data-ratio="fill">Ekranı Doldur</button>
+                        </div>
+                      </div>
+
+                      <div class="popover-btn-wrapper">
+                        <button class="yt-pill-btn dropdown-toggle-btn" id="btn-speed-dropdown" type="button" title="Oynatma Hızı">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                          <strong id="current-speed-label">1.0x</strong>
+                        </button>
+                        <div class="dropdown-popover-menu" id="menu-speed-popover">
+                          <button class="popover-item" type="button" data-speed="0.25">0.25x Ağır Çekim</button>
+                          <button class="popover-item" type="button" data-speed="0.5">0.5x</button>
+                          <button class="popover-item" type="button" data-speed="0.75">0.75x</button>
+                          <button class="popover-item active" type="button" data-speed="1.0">1.0x Normal</button>
+                          <button class="popover-item" type="button" data-speed="1.25">1.25x</button>
+                          <button class="popover-item" type="button" data-speed="1.5">1.5x</button>
+                          <button class="popover-item" type="button" data-speed="2.0">2.0x Hızlı</button>
+                        </div>
+                        <select id="ctrl-speed-select" style="display:none;">
+                          <option value="0.25">0.25x</option>
+                          <option value="0.5">0.5x</option>
+                          <option value="1.0" selected>1.0x</option>
+                          <option value="1.5">1.5x</option>
+                          <option value="2.0">2.0x</option>
+                        </select>
+                      </div>
+
+                      <button class="yt-ctrl-icon-btn" id="ctrl-btn-snapshot" type="button" title="Kare Yakala (PNG)">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                      </button>
+                      <button class="yt-ctrl-icon-btn" id="ctrl-btn-fullscreen" type="button" title="Tam Ekran (F)">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tek Satır Stüdyo Canlı Ses Kanal Mikseri (Özel İnce Raylı Faderlar) -->
+              <div class="audio-mixer-strip" id="player-audio-mixer" style="display:none;">
+                <div class="mixer-strip-label">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                  <span class="audio-mixer-badge" id="mixer-mode-badge">3 Kanal</span>
+                </div>
+
+                <div class="audio-mixer-channels">
+                  <div class="mixer-channel" id="mixer-ch-game">
+                    <button class="mixer-toggle-btn active" id="btn-mix-game" type="button" title="Oyun Sesini Aç/Kapat">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>
+                      <span>Oyun</span>
+                      <span class="mixer-state-pill" id="pill-mix-game">AÇIK</span>
+                    </button>
+                    <input type="range" class="studio-fader mixer-slider" id="slider-mix-game" min="0" max="100" value="100" title="Oyun Sesi">
+                    <span class="mixer-val" id="val-mix-game">100%</span>
+                  </div>
+
+                  <div class="mixer-channel" id="mixer-ch-discord">
+                    <button class="mixer-toggle-btn active" id="btn-mix-discord" type="button" title="Discord Sesini Klipten Kapat/Aç">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                      <span>Discord</span>
+                      <span class="mixer-state-pill" id="pill-mix-discord">AÇIK</span>
+                    </button>
+                    <input type="range" class="studio-fader mixer-slider" id="slider-mix-discord" min="0" max="100" value="100" title="Discord Sesi">
+                    <span class="mixer-val" id="val-mix-discord">100%</span>
+                  </div>
+
+                  <div class="mixer-channel" id="mixer-ch-mic">
+                    <button class="mixer-toggle-btn active" id="btn-mix-mic" type="button" title="Mikrofon Sesini Klipten Kapat/Aç">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                      <span>Mikrofon</span>
+                      <span class="mixer-state-pill" id="pill-mix-mic">AÇIK</span>
+                    </button>
+                    <input type="range" class="studio-fader mixer-slider" id="slider-mix-mic" min="0" max="100" value="100" title="Mikrofon Sesi">
+                    <span class="mixer-val" id="val-mix-mic">100%</span>
+                  </div>
+                </div>
+
+                <audio id="audio-track-game" preload="none" crossorigin="anonymous"></audio>
+                <audio id="audio-track-discord" preload="none" crossorigin="anonymous"></audio>
+                <audio id="audio-track-mic" preload="none" crossorigin="anonymous"></audio>
+              </div>
+            </div>
+
+            <!-- Sağ Panel: Kırpma & Paylaşım -->
+            <div class="player-side-panel">
+              <div class="card compact-card">
+                <div class="card-head-row">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+                  <h3>Kayıpsız Kırpma</h3>
+                  <strong class="trim-dur-pill" id="trim-selected-duration">0.0 sn</strong>
+                </div>
+
+                <div class="trim-inputs-grid">
+                  <div>
+                    <label class="field-lbl" for="trim-in-time">Başlangıç (In)</label>
+                    <input type="text" class="select-ctrl mono-input" id="trim-in-time" value="00:00.0">
+                    <button class="btn btn-secondary btn-xs btn-block" id="btn-set-trim-in" type="button">[I] Kareyi Al</button>
+                  </div>
+                  <div>
+                    <label class="field-lbl" for="trim-out-time">Bitiş (Out)</label>
+                    <input type="text" class="select-ctrl mono-input" id="trim-out-time" value="00:00.0">
+                    <button class="btn btn-secondary btn-xs btn-block" id="btn-set-trim-out" type="button">[O] Kareyi Al</button>
+                  </div>
+                </div>
+
+                <div class="export-audio-summary" id="export-audio-summary">
+                  Çıkış Sesleri: Oyun + Discord + Mikrofon
+                </div>
+
+                <div class="panel-btn-stack">
+                  <button class="btn btn-primary btn-block" id="btn-do-trim-new" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+                    <span>Kırp &amp; Yeni Klip Kaydet</span>
+                  </button>
+                  <button class="btn btn-secondary btn-block" id="btn-do-trim-overwrite" type="button">
+                    <span>Orijinalin Üzerine Yaz</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="card compact-card accent-card">
+                <div class="card-head-row">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                  <h3>Discord &amp; Dışa Aktarım</h3>
+                </div>
+
+                <div class="panel-btn-stack">
+                  <div class="btn-split-row">
+                    <button class="btn btn-secondary btn-sm" id="btn-discord-10mb" type="button">Discord &lt; 10 MB</button>
+                    <button class="btn btn-secondary btn-sm" id="btn-discord-25mb" type="button">Discord &lt; 25 MB</button>
+                  </div>
+                  <button class="btn btn-secondary btn-block" id="btn-export-audio-mix" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Seçili Seslerle Dışa Aktar</span>
+                  </button>
+                  <button class="btn btn-primary btn-block" id="btn-player-copy-clipboard" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Panoya Kopyala (Ctrl+V)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 3: KAYIT & TAMPON MERKEZİ -->
+        <!-- ================================================================= -->
+        <section class="tab-section" id="tab-tampon">
+          <div class="section-header">
+            <div class="section-title-group">
+              <div class="section-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <div>
+                <h1 class="section-title">Kayıt &amp; Tampon Merkezi</h1>
+                <p class="section-desc">Bellek içi 2 saniyelik keyframe arabelleği, anlık F8 yakalama ve donanım telemetrisi.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="engine-error-banner" id="engine-error-banner" style="display:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span id="engine-error-text">Motor hatası</span>
+          </div>
+
+          <div class="tampon-grid">
+            <div class="card engine-control-card">
+              <div class="engine-status-header">
+                <div class="engine-live-indicator">
+                  <span class="live-pulse-dot live-pulse-badge" id="engine-live-dot"></span>
+                  <div>
+                    <div class="engine-status-title" id="ring-status-text">REPLAY BUFFER AKTİF</div>
+                    <div class="engine-status-sub" id="ring-status-sub">Son 0 sn RAM'de Hazır (0 Disk I/O)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="engine-action-row">
+                <button class="btn btn-primary" id="btn-hero-toggle-buffer" type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                  <span>Tamponu Durdur</span>
+                </button>
+                <button class="btn btn-secondary" id="btn-hero-trigger-clip" type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  <span>Şimdi Klip Al</span>
+                </button>
+              </div>
+
+              <div class="engine-duration-block">
+                <div class="field-lbl-row">
+                  <span class="field-lbl">Varsayılan Klip Süresi</span>
+                  <span class="field-hint">Ana klip kısayolu (F8) basıldığında diske alınacak süre</span>
+                </div>
+                <div class="pills-bar wrap-pills" id="default-duration-selector">
+                  <button class="filter-pill" type="button" data-sec="15">15 sn</button>
+                  <button class="filter-pill active" type="button" data-sec="30">30 sn</button>
+                  <button class="filter-pill" type="button" data-sec="45">45 sn</button>
+                  <button class="filter-pill" type="button" data-sec="60">1 dk (60s)</button>
+                  <button class="filter-pill" type="button" data-sec="120">2 dk (120s)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card telemetry-card">
+              <div class="card-head-row" style="margin-bottom:14px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                <h3>Donanım &amp; Ses Telemetrisi</h3>
+              </div>
+
+              <div class="ram-meter-box">
+                <div class="ram-meter-top">
+                  <span class="telemetry-lbl">RAM Arabellek Doluluğu</span>
+                  <div class="ram-meter-vals">
+                    <strong id="diag-ram-mb">0 MB</strong>
+                    <span class="meta-dot">•</span>
+                    <span id="diag-ram-sec">0 / 120 sn</span>
+                  </div>
+                </div>
+                <div class="ram-progress-track">
+                  <div class="ram-progress-fill" id="diag-ram-bar" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span class="telemetry-lbl">Algılanan Oyun</span>
+                  <strong class="telemetry-val accent-text" id="diag-game-name">Genel_Oyun</strong>
+                  <span class="telemetry-sub" id="diag-game-pid">Aktif oyun bekleniyor</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-lbl">Kodlayıcı &amp; Yakalama</span>
+                  <strong class="telemetry-val" id="diag-encoder">NVENC</strong>
+                  <span class="telemetry-sub" id="diag-capture-backend">WGC / ddagrab</span>
+                </div>
+                <div class="telemetry-item telemetry-wide">
+                  <span class="telemetry-lbl">WASAPI Process Loopback Ses İzolasyonu</span>
+                  <strong class="telemetry-val status-ok" id="diag-audio-mode">Çok Kanallı: Oyun + Discord + Mik</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 4: MODERN AYARLAR (SOL DİKEY KATEGORİ 210px + SEGMENT BUTONLAR) -->
+        <!-- ================================================================= -->
+        <section class="tab-section" id="tab-ayarlar">
+          <div class="section-header">
+            <div class="section-title-group">
+              <div class="section-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.51 1.65 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </div>
+              <div>
+                <h1 class="section-title">Sistem Ayarları</h1>
+                <p class="section-desc">Ekosistem temaları, kısayollar, süreç-kilitli ses izolasyonu ve GPU kodlayıcı.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-split-layout">
+            <!-- Sol Dikey Kategori Menüsü (210px) -->
+            <aside class="settings-vertical-nav" id="settings-nav-bar">
+              <button class="settings-tab-btn active" type="button" data-subtab="subtab-themes">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                <span>Temalar &amp; Ambiyans</span>
+              </button>
+              <button class="settings-tab-btn" type="button" data-subtab="subtab-audio">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                <span>Ses &amp; Mikrofon</span>
+              </button>
+              <button class="settings-tab-btn" type="button" data-subtab="subtab-encoder">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+                <span>Kodlayıcı &amp; Kayıt</span>
+              </button>
+              <button class="settings-tab-btn" type="button" data-subtab="subtab-hotkeys">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"/></svg>
+                <span>Kısayollar</span>
+              </button>
+              <button class="settings-tab-btn" type="button" data-subtab="subtab-storage">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Depolama &amp; Kota</span>
+              </button>
+            </aside>
+
+            <!-- Sağ Ayar İçerik Paneli -->
+            <div class="settings-content-area">
+              <!-- SUBTAB 1: TEMALAR & AMBİYANS -->
+              <div class="settings-pane active" id="subtab-themes">
+                <div class="card">
+                  <h3 class="card-title">Arayüz Tasarım Teması</h3>
+                  <p class="card-desc">Seçilen tema pencere başlığına, alt stüdyo dock'una ve başlangıç karesine anında uygulanır.</p>
+
+                  <div class="theme-cards-grid">
+                    <div class="theme-card active" data-theme-id="purple">
+                      <div class="theme-preview purple-preview"><span class="tp-bar"></span><span class="tp-dot"></span></div>
+                      <div class="theme-info"><strong>Neon Mor</strong><span>Cyber Midnight</span></div>
+                    </div>
+                    <div class="theme-card" data-theme-id="cyan">
+                      <div class="theme-preview cyan-preview"><span class="tp-bar"></span><span class="tp-dot"></span></div>
+                      <div class="theme-info"><strong>Siber Camgöbeği</strong><span>Cyber Cyan</span></div>
+                    </div>
+                    <div class="theme-card" data-theme-id="oled">
+                      <div class="theme-preview oled-preview"><span class="tp-bar"></span><span class="tp-dot"></span></div>
+                      <div class="theme-info"><strong>OLED Siyah</strong><span>True Deep Black</span></div>
+                    </div>
+                    <div class="theme-card" data-theme-id="emerald">
+                      <div class="theme-preview emerald-preview"><span class="tp-bar"></span><span class="tp-dot"></span></div>
+                      <div class="theme-info"><strong>Zümrüt Yeşili</strong><span>Emerald Pulse</span></div>
+                    </div>
+                    <div class="theme-card" data-theme-id="crimson">
+                      <div class="theme-preview crimson-preview"><span class="tp-bar"></span><span class="tp-dot"></span></div>
+                      <div class="theme-info"><strong>Yakut Kırmızısı</strong><span>Ruby Crimson</span></div>
+                    </div>
+                    <div class="theme-card" data-theme-id="sakura">
+                      <div class="theme-preview sakura-preview"><span class="tp-bar"></span><span class="tp-dot"></span></div>
+                      <div class="theme-info"><strong>Sakura Pembesi</strong><span>Blossom Pink</span></div>
+                    </div>
+                    <div class="theme-card" data-theme-id="blue">
+                      <div class="theme-preview blue-preview"><span class="tp-bar"></span><span class="tp-dot"></span></div>
+                      <div class="theme-info"><strong>Okyanus Mavisi</strong><span>Electric Ocean</span></div>
+                    </div>
+                    <div class="theme-card" data-theme-id="amber">
+                      <div class="theme-preview amber-preview"><span class="tp-bar"></span><span class="tp-dot"></span></div>
+                      <div class="theme-info"><strong>Kehribar Ateşi</strong><span>Sunset Amber</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <h3 class="card-title">Menü Arka Plan Ambiyansı</h3>
+                  <p class="card-desc">Arka plan dokusu ve ışık efektini seçin.</p>
+                  <div class="bg-style-grid">
+                    <div class="bg-style-card active" data-bg-style-id="aurora">
+                      <div class="bg-style-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/></svg></div>
+                      <strong>Siber Aurora</strong><span>Renkli Işık Hale</span>
+                    </div>
+                    <div class="bg-style-card" data-bg-style-id="grid">
+                      <div class="bg-style-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></div>
+                      <strong>Siber Izgara</strong><span>Geometrik Doku</span>
+                    </div>
+                    <div class="bg-style-card" data-bg-style-id="hologram">
+                      <div class="bg-style-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+                      <strong>Hologram Dalgası</strong><span>Dönen Su Damgası</span>
+                    </div>
+                    <div class="bg-style-card" data-bg-style-id="none">
+                      <div class="bg-style-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></div>
+                      <strong>Sade / Mat</strong><span>Düz Arka Plan</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUBTAB 2: SES & MİKROFON -->
+              <div class="settings-pane" id="subtab-audio">
+                <div class="card">
+                  <div class="card-head-between">
+                    <h3 class="card-title">Çok Kanallı Ses &amp; Süreç İzolasyonu</h3>
+                    <span class="audio-mixer-badge" id="audio-loopback-status-pill">Çok Kanallı: Oyun + Discord + Mik</span>
+                  </div>
+
+                  <div class="seg-field-block">
+                    <span class="field-lbl">Oyun Sesi Kaynağı</span>
+                    <div class="seg-group" id="seg-game-audio-source" data-config-key="game_audio_source">
+                      <button class="seg-btn active" type="button" data-value="active_game">Yalnızca Aktif Oyun (Önerilen)</button>
+                      <button class="seg-btn" type="button" data-value="all_except_discord">Tüm Sistem (Discord Hariç)</button>
+                    </div>
+                  </div>
+
+                  <div class="seg-field-block">
+                    <label class="field-lbl" for="setting-audio-device">Mikrofon Kayıt Aygıtı</label>
+                    <select class="select-ctrl full-w" id="setting-audio-device">
+                      <option value="auto">Otomatik Algıla (Önerilen)</option>
+                    </select>
+                  </div>
+
+                  <div class="settings-grid-3" style="margin-bottom:18px;">
+                    <div>
+                      <label class="field-lbl" for="slider-game-audio">Oyun Sesi</label>
+                      <div class="slider-row">
+                        <input type="range" id="slider-game-audio" min="0" max="100" value="100" class="studio-fader">
+                        <span id="val-game-audio" class="mono-val">100%</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="field-lbl" for="slider-discord-audio">Discord Sesi</label>
+                      <div class="slider-row">
+                        <input type="range" id="slider-discord-audio" min="0" max="100" value="100" class="studio-fader">
+                        <span id="val-discord-audio" class="mono-val">100%</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="field-lbl" for="slider-mic-audio">Mikrofon Sesi</label>
+                      <div class="slider-row">
+                        <input type="range" id="slider-mic-audio" min="0" max="100" value="100" class="studio-fader">
+                        <span id="val-mic-audio" class="mono-val">100%</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-switch-row">
+                    <label class="revs-switch-label" for="check-audio-cue">
+                      <input type="checkbox" class="revs-switch-input" id="check-audio-cue" checked>
+                      <span class="revs-switch-track"></span>
+                      <span>Klip alındığında hafif sesli onay (Audio Cue) çal</span>
+                    </label>
+                    <button class="btn btn-secondary btn-sm" id="btn-test-audio-cue" type="button">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                      <span>Sesi Test Et</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUBTAB 3: KODLAYICI & KAYIT (SEGMENT BUTONLAR) -->
+              <div class="settings-pane" id="subtab-encoder">
+                <div class="card">
+                  <h3 class="card-title">Donanım İvmeli Kodlayıcı &amp; 4:3 Stretched</h3>
+                  <p class="card-desc">Tek tıkla donanım profili ve CS2 4:3 siyah barsız yayma ayarı seçin.</p>
+
+                  <div class="seg-field-block">
+                    <span class="field-lbl">Video Kodlayıcı (GPU)</span>
+                    <div class="seg-group" id="seg-hw-encoder" data-config-key="hw_encoder">
+                      <button class="seg-btn active" type="button" data-value="auto">Otomatik</button>
+                      <button class="seg-btn" type="button" data-value="nvenc">NVENC</button>
+                      <button class="seg-btn" type="button" data-value="qsv">QSV</button>
+                      <button class="seg-btn" type="button" data-value="amf">AMF</button>
+                      <button class="seg-btn" type="button" data-value="cpu">CPU</button>
+                    </div>
+                  </div>
+
+                  <div class="settings-grid-2">
+                    <div class="seg-field-block">
+                      <span class="field-lbl">Kayıt Çözünürlüğü</span>
+                      <div class="seg-group" id="seg-resolution" data-config-key="resolution">
+                        <button class="seg-btn active" type="button" data-value="1080p">1080p FHD</button>
+                        <button class="seg-btn" type="button" data-value="720p">720p HD</button>
+                        <button class="seg-btn" type="button" data-value="native">Orijinal</button>
+                      </div>
+                    </div>
+
+                    <div class="seg-field-block">
+                      <span class="field-lbl">En-Boy Oranı (CS2 4:3)</span>
+                      <div class="seg-group" id="seg-aspect-mode" data-config-key="aspect_mode">
+                        <button class="seg-btn active" type="button" data-value="stretch_16_9">4:3 → 16:9 Yay</button>
+                        <button class="seg-btn" type="button" data-value="original">Orijinal Oran</button>
+                      </div>
+                    </div>
+
+                    <div class="seg-field-block">
+                      <span class="field-lbl">Hedef FPS</span>
+                      <div class="seg-group" id="seg-fps" data-config-key="fps" data-value-type="int">
+                        <button class="seg-btn" type="button" data-value="30">30 FPS</button>
+                        <button class="seg-btn active" type="button" data-value="60">60 FPS</button>
+                        <button class="seg-btn" type="button" data-value="120">120 FPS</button>
+                      </div>
+                    </div>
+
+                    <div class="seg-field-block">
+                      <span class="field-lbl">Bit Hızı (Bitrate)</span>
+                      <div class="seg-group" id="seg-bitrate" data-config-key="bitrate_mbps" data-value-type="int">
+                        <button class="seg-btn active" type="button" data-value="15">15 Mbps</button>
+                        <button class="seg-btn" type="button" data-value="25">25 Mbps</button>
+                        <button class="seg-btn" type="button" data-value="35">35 Mbps</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-switch-row" style="margin-top:8px;">
+                    <label class="revs-switch-label" for="setting-only-in-game">
+                      <input type="checkbox" class="revs-switch-input" id="setting-only-in-game">
+                      <span class="revs-switch-track"></span>
+                      <span>Sadece bir oyun açıkken tamponu çalıştır (Masaüstünde uyku modu)</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUBTAB 4: KISAYOLLAR -->
+              <div class="settings-pane" id="subtab-hotkeys">
+                <div class="card">
+                  <h3 class="card-title">Küresel Oyun İçi Kısayollar</h3>
+                  <p class="card-desc">64-bit Win32 düşük seviyeli kanca ile tam ekran oyunlarda anlık (&lt;20 ms) tepki. Değiştirmek için karta tıklayın.</p>
+
+                  <div class="hotkey-list">
+                    <div class="hotkey-card-item" data-action="hotkey_clip_default">
+                      <div><strong>Ana Klip Tuşu</strong><div class="hotkey-desc">Varsayılan sürede anında klip alır</div></div>
+                      <span class="key-tag" id="badge-hotkey_clip_default">F8</span>
+                    </div>
+                    <div class="hotkey-card-item" data-action="hotkey_clip_15s">
+                      <div><strong>15 Saniyelik Klip</strong><div class="hotkey-desc">Son 15 saniyeyi doğrudan kaydeder</div></div>
+                      <span class="key-tag" id="badge-hotkey_clip_15s">F7</span>
+                    </div>
+                    <div class="hotkey-card-item" data-action="hotkey_clip_30s">
+                      <div><strong>30 Saniyelik Klip</strong><div class="hotkey-desc">Son 30 saniyeyi doğrudan kaydeder</div></div>
+                      <span class="key-tag" id="badge-hotkey_clip_30s">F9</span>
+                    </div>
+                    <div class="hotkey-card-item" data-action="hotkey_clip_60s">
+                      <div><strong>1 Dakikalık Klip</strong><div class="hotkey-desc">Son 1 dakikayı doğrudan kaydeder</div></div>
+                      <span class="key-tag" id="badge-hotkey_clip_60s">F10</span>
+                    </div>
+                    <div class="hotkey-card-item" data-action="hotkey_screenshot">
+                      <div><strong>Ekran Görüntüsü (PNG)</strong><div class="hotkey-desc">Anlık çeker ve panoya kopyalar</div></div>
+                      <span class="key-tag" id="badge-hotkey_screenshot">F11</span>
+                    </div>
+                    <div class="hotkey-card-item" data-action="hotkey_mic_toggle">
+                      <div><strong>Mikrofon Aç / Kapat</strong><div class="hotkey-desc">Mikrofon kanalını anlık susturur</div></div>
+                      <span class="key-tag" id="badge-hotkey_mic_toggle">Alt+M</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUBTAB 5: DEPOLAMA & KOTA -->
+              <div class="settings-pane" id="subtab-storage">
+                <div class="card">
+                  <h3 class="card-title">Akıllı Disk Kotası (Storage Guard)</h3>
+                  <p class="card-desc">Kota aşıldığında favori olmayan en eski klipler otomatik temizlenir.</p>
+
+                  <div class="seg-field-block">
+                    <span class="field-lbl">Maksimum Disk Kotası</span>
+                    <div class="seg-group" id="seg-storage-quota" data-config-key="storage_quota_gb" data-value-type="int">
+                      <button class="seg-btn" type="button" data-value="20">20 GB</button>
+                      <button class="seg-btn active" type="button" data-value="50">50 GB</button>
+                      <button class="seg-btn" type="button" data-value="100">100 GB</button>
+                      <button class="seg-btn" type="button" data-value="0">Sınırsız</button>
+                    </div>
+                  </div>
+
+                  <div class="seg-field-block" style="margin-bottom:0;">
+                    <label class="field-lbl" for="setting-library-path">Kütüphane Konumu</label>
+                    <div style="display:flex; gap:8px;">
+                      <input type="text" class="select-ctrl" id="setting-library-path" readonly value="%USERPROFILE%\Revs_Clipper_Library" style="flex:1;">
+                      <button class="btn btn-secondary" id="btn-open-library-folder" type="button">Klasörü Aç</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== SIGNATURE BOTTOM STUDIO DOCK BAR (58px) ==================== -->
+  <footer class="studio-dock-bar" id="studio-dock-bar">
+    <!-- Sol: Canlı Kayıt Nabzı + Aktif Oyun + 4:3/Kodlayıcı Rozeti -->
+    <div class="dock-left">
+      <span class="dock-live-dot live-pulse-badge" id="dock-live-dot"></span>
+      <div class="dock-game-meta">
+        <strong class="dock-game-name" id="dock-game-name">Genel_Oyun</strong>
+        <span class="dock-codec-badge" id="dock-codec-badge">4:3 → 16:9 • NVENC</span>
+      </div>
+    </div>
+
+    <!-- Orta: Tampon Aç/Kapa, Ana Parlak Klip Al (F8) ve Hızlı Süre Hapları -->
+    <div class="dock-center">
+      <button class="btn btn-secondary btn-sm dock-toggle-btn" id="dock-btn-toggle-buffer" type="button" title="Tamponu Başlat / Durdur">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span id="dock-toggle-label">Başlat</span>
+      </button>
+
+      <button class="btn btn-primary dock-clip-main-btn" id="dock-btn-clip" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>Klip Al (<span id="dock-hotkey-label">F8</span>)</span>
+      </button>
+
+      <div class="dock-dur-pills" id="dock-duration-pills">
+        <button class="dock-pill" type="button" data-sec="15">15s</button>
+        <button class="dock-pill active" type="button" data-sec="30">30s</button>
+        <button class="dock-pill" type="button" data-sec="60">60s</button>
+      </div>
+    </div>
+
+    <!-- Sağ: Canlı Ses Kanal Noktaları (Oyun/Discord/Mik) + RAM MB -->
+    <div class="dock-right">
+      <div class="dock-audio-dots">
+        <span class="dock-ch-pill active" id="dock-ch-game" title="Oyun Ses Kanalı"><span class="ch-dot"></span>Oyun</span>
+        <span class="dock-ch-pill active" id="dock-ch-discord" title="Discord Ses Kanalı"><span class="ch-dot"></span>Discord</span>
+        <button class="dock-ch-pill dock-ch-btn active" id="dock-ch-mic" type="button" title="Mikrofonu Anlık Aç / Kapat"><span class="ch-dot"></span>Mik</button>
+      </div>
+      <div class="dock-ram-pill" id="dock-ram-mb">0 MB</div>
+    </div>
+  </footer>
+
+  <!-- Key Recording Modal -->
+  <div class="modal-mask" id="key-record-modal" style="display: none;">
+    <div class="modal-content revs-dialog-content">
+      <div class="modal-icon-svg">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"/></svg>
+      </div>
+      <h3 id="modal-key-title">Yeni Tuşa Basın</h3>
+      <p class="modal-desc-text">Klavyeden bir tuşa (F8, Alt+M, Space) veya farenizin yan tuşlarına (Mouse 4 / 5) basın.</p>
+      <div class="modal-listen-pill live-pulse-badge">Dinleniyor...</div>
+      <button class="btn btn-secondary btn-block" id="btn-cancel-key-record" type="button" style="margin-top:16px;">İptal</button>
+    </div>
+  </div>
+
+  <!-- Themed Confirm Modal -->
+  <div class="modal-mask" id="revs-confirm-modal" style="display: none;">
+    <div class="modal-content revs-dialog-content">
+      <div class="modal-icon-svg" id="confirm-modal-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <h3 id="confirm-modal-title">İşlemi Onayla</h3>
+      <p id="confirm-modal-desc" class="modal-desc-text">Bu işlemi yapmak istediğinize emin misiniz?</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="confirm-modal-cancel" type="button">İptal</button>
+        <button class="btn btn-primary" id="confirm-modal-ok" type="button">Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Themed Rename Modal -->
+  <div class="modal-mask" id="revs-rename-modal" style="display: none;">
+    <div class="modal-content revs-dialog-content">
+      <div class="modal-icon-svg">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </div>
+      <h3 id="rename-modal-title">Klibi Yeniden Adlandır</h3>
+      <p id="rename-modal-desc" class="modal-desc-text" style="margin-bottom:14px;">Klip için yeni bir başlık belirleyin:</p>
+      <input type="text" class="select-ctrl full-w" id="rename-modal-input" placeholder="Örn: CS2 1v4 Clutch" style="margin-bottom:16px; padding:10px 14px;">
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="rename-modal-cancel" type="button">İptal</button>
+        <button class="btn btn-primary" id="rename-modal-save" type="button">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Wrap -->
+  <div class="toast-wrap" id="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
