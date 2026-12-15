@@ -10,6 +10,12 @@
 
   let _booted = false;
 
+  const t = (key, params) => (
+    (window.RevsI18n && typeof window.RevsI18n.t === 'function')
+      ? window.RevsI18n.t(key, params)
+      : key
+  );
+
   const SVG_ICONS = {
     play: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
     playLg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
@@ -44,7 +50,7 @@
       current_game: 'Genel_Oyun',
       current_game_pid: null,
       audio_mode: 'multitrack',
-      audio_mode_label: 'Çok Kanallı: Oyun + Discord + Mik',
+      audio_mode_label: '',
       process_loopback_ok: true,
       discord_detected: false,
       capture_backend: 'wgc',
@@ -212,9 +218,52 @@
   // ---------------------------------------------------------------------------
   // 3. SINGLE-BOOT INITIALIZATION (SSR HYDRATION + _booted GUARD)
   // ---------------------------------------------------------------------------
+  function refreshDynamicTranslations() {
+    updateGameFilterOptions();
+    updateHeroShowcase();
+    renderClipsGrid();
+    updateMixerUI();
+    updateTrimUI();
+    updateDockCodecBadge();
+    updateDefaultDurHint();
+    applyStatusToUI(state.bufferStatus);
+
+    const activeRatioBtn = document.querySelector('#menu-ratio-popover .popover-item.active');
+    const lblRatio = document.getElementById('current-ratio-label');
+    if (lblRatio && activeRatioBtn) {
+      const r = activeRatioBtn.getAttribute('data-ratio');
+      if (r === 'fit') lblRatio.textContent = t('ratio_default');
+      else if (r === 'fill') lblRatio.textContent = t('ratio_fill_short');
+      else lblRatio.textContent = activeRatioBtn.textContent.split(' ')[0];
+    }
+
+    const audioAutoOpt = document.querySelector('#setting-audio-device option[value="auto"]');
+    if (audioAutoOpt) audioAutoOpt.textContent = t('mic_auto_detect');
+
+    const mixerBadge = document.getElementById('mixer-mode-badge');
+    if (mixerBadge && state.activeClip) {
+      mixerBadge.textContent = state.activeClip.has_separate_discord ? t('track_3_badge') : t('track_sys_mic_badge');
+    }
+  }
+
+  function updateDefaultDurHint() {
+    const hint = document.getElementById('default-clip-dur-hint');
+    if (hint) {
+      const hk = state.config.hotkey_clip_default || 'F8';
+      hint.textContent = t('default_clip_dur_hint', { key: hk });
+    }
+  }
+
   function bootApp() {
     if (_booted) return;
     _booted = true;
+
+    if (window.RevsI18n) {
+      window.RevsI18n.applyTranslations();
+    }
+    window.addEventListener('revs:langchange', () => {
+      refreshDynamicTranslations();
+    });
 
     initTitlebar();
     initNavigation();
@@ -235,6 +284,12 @@
 
     if (window.__REVS_BOOT__) {
       const boot = window.__REVS_BOOT__;
+      if (window.RevsI18n && (boot.effective_language || boot.language)) {
+        window.RevsI18n.setLang(
+          boot.language || boot.config?.language || 'auto',
+          boot.effective_language
+        );
+      }
       if (boot.config) {
         state.config = Object.assign({}, boot.config);
         applyConfigToUI(state.config);
@@ -257,6 +312,7 @@
       refreshAllData();
     }
 
+    updateDefaultDurHint();
     syncAllFaders();
     setInterval(pollDiagnostics, 1500);
   }
@@ -357,7 +413,7 @@
         const latest = state.clips[0];
         const ok = await Api.call('copy_to_clipboard', latest.id);
         if (ok && ok.success !== false) {
-          showToast('Son klip panoya kopyalandı (Ctrl+V)', 'success');
+          showToast(t('toast_hero_copied'), 'success');
         }
       });
     }
@@ -386,11 +442,11 @@
     if (bgImg) bgImg.src = thumbUrl;
     if (thumbImg) thumbImg.src = thumbUrl;
     if (durEl) durEl.innerText = formatDuration(latest.duration);
-    if (gameEl) gameEl.innerText = latest.game || 'Genel Oyun';
-    if (titleEl) titleEl.innerText = latest.title || 'Son Klip';
+    if (gameEl) gameEl.innerText = latest.game || 'Genel_Oyun';
+    if (titleEl) titleEl.innerText = latest.title || t('hero_latest_fallback');
 
     const tracks = Array.isArray(latest.audio_tracks) ? latest.audio_tracks : [];
-    const trackLabel = tracks.length >= 4 ? '3 Ayrı Ses Kanalı' : 'Standart Ses';
+    const trackLabel = tracks.length >= 4 ? t('track_3_separate') : t('track_standard');
     if (metaEl) {
       metaEl.innerText = `${latest.resolution || '1920x1080'} • ${latest.fps || 60} FPS • ${latest.size_mb || 0} MB • ${trackLabel}`;
     }
@@ -457,7 +513,7 @@
     if (!select) return;
 
     const games = Array.from(new Set(state.clips.map(c => c.game || 'Genel_Oyun')));
-    let html = '<option value="all">Tüm Oyunlar</option>';
+    let html = `<option value="all">${escapeHtml(t('filter_all_games'))}</option>`;
     games.forEach(g => {
       html += `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`;
     });
@@ -524,20 +580,20 @@
       const formattedDur = formatDuration(clip.duration);
       const thumbUrl = `/thumb/${encodeURIComponent(clip.id)}`;
       const tracks = Array.isArray(clip.audio_tracks) ? clip.audio_tracks : [];
-      const multiBadge = tracks.length >= 4 ? '<span class="badge-tracks">3 Kanal</span>' : '';
+      const multiBadge = tracks.length >= 4 ? `<span class="badge-tracks">${escapeHtml(t('track_3_badge'))}</span>` : '';
       const dateStr = formatShortDate(clip.created_at);
       const metaParts = [dateStr, clip.resolution || '1080p', `${clip.size_mb || 0} MB`].filter(Boolean).join(' • ');
 
       html += `
         <div class="clip-item" data-id="${escapeHtml(clip.id)}" data-action="watch">
-          <div class="clip-media" data-action="watch" title="İzlemek için tıklayın">
-            <img src="${thumbUrl}" alt="Kapak" onerror="this.src='app_icon.png'">
+          <div class="clip-media" data-action="watch" title="${escapeHtml(t('card_watch_title'))}">
+            <img src="${thumbUrl}" alt="Thumbnail" onerror="this.src='app_icon.png'">
             <video class="clip-hover-video" preload="none" muted loop playsinline></video>
             <div class="clip-center-play">${SVG_ICONS.playLg}</div>
-            <span class="badge-tag">${escapeHtml(clip.game || 'Genel')}</span>
+            <span class="badge-tag">${escapeHtml(clip.game || 'Genel_Oyun')}</span>
             ${multiBadge}
             <span class="badge-dur">${formattedDur}</span>
-            <button class="btn-fav-star ${isFav}" type="button" data-action="toggle-fav" title="Favorilere Ekle">${SVG_ICONS.star}</button>
+            <button class="btn-fav-star ${isFav}" type="button" data-action="toggle-fav" title="${escapeHtml(t('card_fav_title'))}">${SVG_ICONS.star}</button>
           </div>
           <div class="clip-details">
             <div class="clip-text-col">
@@ -545,9 +601,9 @@
               <div class="clip-sub">${escapeHtml(metaParts)}</div>
             </div>
             <div class="clip-icon-actions">
-              <button class="btn-act" type="button" data-action="copy-clip" title="Panoya Kopyala (Ctrl+V)">${SVG_ICONS.copy}</button>
-              <button class="btn-act" type="button" data-action="rename" title="Yeniden Adlandır">${SVG_ICONS.edit}</button>
-              <button class="btn-act danger-hover" type="button" data-action="delete" title="Sil">${SVG_ICONS.trash}</button>
+              <button class="btn-act" type="button" data-action="copy-clip" title="${escapeHtml(t('card_copy_title'))}">${SVG_ICONS.copy}</button>
+              <button class="btn-act" type="button" data-action="rename" title="${escapeHtml(t('card_rename_title'))}">${SVG_ICONS.edit}</button>
+              <button class="btn-act danger-hover" type="button" data-action="delete" title="${escapeHtml(t('card_delete_title'))}">${SVG_ICONS.trash}</button>
             </div>
           </div>
         </div>
@@ -596,12 +652,12 @@
             if (res && res.success) {
               clip.favorite = res.favorite;
               btn.classList.toggle('active', clip.favorite);
-              showToast(clip.favorite ? 'Favorilere eklendi' : 'Favorilerden çıkarıldı', 'info');
+              showToast(clip.favorite ? t('toast_fav_added') : t('toast_fav_removed'), 'info');
             }
           } else if (action === 'copy-clip') {
             const ok = await Api.call('copy_to_clipboard', clipId);
             if (ok && ok.success !== false) {
-              showToast('Klip panoya kopyalandı (Ctrl+V)', 'success');
+              showToast(t('toast_clip_copied'), 'success');
             }
           } else if (action === 'rename') {
             const newTitle = await showRenameModal(clip.title);
@@ -609,7 +665,7 @@
               const res = await Api.call('rename_clip', clipId, newTitle);
               if (res && res.success) {
                 clip.title = newTitle;
-                showToast(`Yeniden adlandırıldı: ${newTitle}`, 'success');
+                showToast(t('toast_renamed', { title: newTitle }), 'success');
                 refreshClipsList();
                 if (state.activeClip && state.activeClip.id === clipId) {
                   const titleEl = document.getElementById('player-clip-title');
@@ -619,14 +675,14 @@
             }
           } else if (action === 'delete') {
             const ok = await showConfirmModal({
-              title: 'Klibi Sil',
-              desc: `'${clip.title}' klibini kalıcı olarak silmek istediğinize emin misiniz?`,
-              okText: 'Sil',
+              title: t('modal_delete_title'),
+              desc: t('modal_delete_desc', { title: clip.title }),
+              okText: t('modal_delete_ok'),
               danger: true
             });
             if (ok) {
               await Api.call('delete_clip', clipId);
-              showToast('Klip silindi', 'info');
+              showToast(t('toast_clip_deleted'), 'info');
               refreshClipsList();
             }
           }
@@ -882,7 +938,11 @@
           btn.classList.add('active');
           const ratio = btn.getAttribute('data-ratio');
           if (videoWrapper) videoWrapper.setAttribute('data-ratio', ratio);
-          if (lblRatio) lblRatio.textContent = btn.textContent.split(' ')[0];
+          if (lblRatio) {
+            if (ratio === 'fit') lblRatio.textContent = t('ratio_default');
+            else if (ratio === 'fill') lblRatio.textContent = t('ratio_fill_short');
+            else lblRatio.textContent = btn.textContent.split(' ')[0];
+          }
           menuRatio.classList.remove('open');
         });
       });
@@ -938,7 +998,7 @@
             state.activeClip.title = newTitle;
             const titleEl = document.getElementById('player-clip-title');
             if (titleEl) titleEl.textContent = newTitle;
-            showToast(`Yeniden adlandırıldı: ${newTitle}`, 'success');
+            showToast(t('toast_renamed', { title: newTitle }), 'success');
             refreshClipsList();
           }
         }
@@ -1091,9 +1151,9 @@
 
   function updateMixerUI() {
     const channels = [
-      { key: 'game', btn: 'btn-mix-game', pill: 'pill-mix-game', slider: 'slider-mix-game', val: 'val-mix-game', label: 'Oyun' },
-      { key: 'discord', btn: 'btn-mix-discord', pill: 'pill-mix-discord', slider: 'slider-mix-discord', val: 'val-mix-discord', label: 'Discord' },
-      { key: 'mic', btn: 'btn-mix-mic', pill: 'pill-mix-mic', slider: 'slider-mix-mic', val: 'val-mix-mic', label: 'Mikrofon' }
+      { key: 'game', btn: 'btn-mix-game', pill: 'pill-mix-game', slider: 'slider-mix-game', val: 'val-mix-game', label: t('mix_game') },
+      { key: 'discord', btn: 'btn-mix-discord', pill: 'pill-mix-discord', slider: 'slider-mix-discord', val: 'val-mix-discord', label: t('mix_discord') },
+      { key: 'mic', btn: 'btn-mix-mic', pill: 'pill-mix-mic', slider: 'slider-mix-mic', val: 'val-mix-mic', label: t('mix_mic') }
     ];
 
     const activeLabels = [];
@@ -1110,7 +1170,7 @@
         btn.classList.toggle('active', st.enabled);
         btn.classList.toggle('muted', !st.enabled);
       }
-      if (pill) pill.textContent = st.enabled ? 'AÇIK' : 'KAPALI';
+      if (pill) pill.textContent = st.enabled ? t('mix_state_on') : t('mix_state_off');
       if (slider) { slider.value = String(st.volume); syncFaderTrack(slider); }
       if (valEl) valEl.textContent = `${st.volume}%`;
 
@@ -1121,11 +1181,11 @@
     const summary = document.getElementById('export-audio-summary');
     if (summary) {
       if (activeLabels.length === 0) {
-        summary.textContent = 'Çıkış Sesleri: Tüm kanallar kapalı (Sessiz Video)';
+        summary.textContent = t('mix_summary_all_muted');
       } else if (mutedLabels.length === 0) {
-        summary.textContent = `Çıkış Sesleri: ${activeLabels.join(' + ')}`;
+        summary.textContent = t('mix_summary_active', { active: activeLabels.join(' + ') });
       } else {
-        summary.textContent = `Çıkış Sesleri: ${activeLabels.join(' + ')} (${mutedLabels.join(', ')} Kapalı)`;
+        summary.textContent = t('mix_summary_partial', { active: activeLabels.join(' + '), muted: mutedLabels.join(', ') });
       }
     }
 
@@ -1177,7 +1237,7 @@
     const mixerBar = document.getElementById('player-audio-mixer');
     const mixerBadge = document.getElementById('mixer-mode-badge');
     if (mixerBar) mixerBar.style.display = isMulti ? 'flex' : 'none';
-    if (mixerBadge) mixerBadge.textContent = clip.has_separate_discord ? '3 Kanal' : 'Sistem + Mik';
+    if (mixerBadge) mixerBadge.textContent = clip.has_separate_discord ? t('track_3_badge') : t('track_sys_mic_badge');
 
     Object.values(getAudioTrackElements()).forEach(a => {
       if (a) { a.removeAttribute('src'); a.load(); }
@@ -1189,8 +1249,8 @@
     const resFps = document.getElementById('player-res-fps');
     const size = document.getElementById('player-size');
 
-    if (title) title.innerText = clip.title || 'Klip';
-    if (game) game.innerText = clip.game || 'Genel';
+    if (title) title.innerText = clip.title || t('hero_clips_unit');
+    if (game) game.innerText = clip.game || 'Genel_Oyun';
     if (resFps) resFps.innerText = `${clip.resolution || '1080p'} • ${clip.fps || 60} FPS`;
     if (size) size.innerText = `${clip.size_mb || 0} MB`;
 
@@ -1272,7 +1332,7 @@
         const incDiscord = state.mixer.discord.enabled;
         const incMic = state.mixer.mic.enabled;
         btnTrimNew.disabled = true;
-        btnTrimNew.innerText = 'Kırpılıyor...';
+        btnTrimNew.innerText = t('trim_btn_trimming');
 
         const res = await Api.call(
           'trim_clip',
@@ -1286,13 +1346,13 @@
           incMic
         );
         btnTrimNew.disabled = false;
-        btnTrimNew.innerText = 'Kırp & Yeni Klip Kaydet';
+        btnTrimNew.innerText = t('trim_btn_new');
 
         if (res && res.success) {
-          showToast('Klip seçili ses kanallarıyla kırpıldı ve kütüphaneye eklendi', 'success');
+          showToast(t('toast_trim_saved'), 'success');
           await refreshClipsList();
         } else {
-          showToast(`Kırpma hatası: ${(res && res.error) || 'Bilinmeyen hata'}`, 'error');
+          showToast(t('toast_trim_error', { err: (res && res.error) || t('err_unknown') }), 'error');
         }
       });
     }
@@ -1302,9 +1362,9 @@
       btnTrimOverwrite.addEventListener('click', async () => {
         if (!state.activeClip) return;
         const ok = await showConfirmModal({
-          title: 'Üzerine Yazma Onayı',
-          desc: 'Orijinal klibin kırpılmış haliyle üzerine yazılmasını onaylıyor musunuz? Bu işlem geri alınamaz.',
-          okText: 'Üzerine Yaz',
+          title: t('modal_overwrite_title'),
+          desc: t('modal_overwrite_desc'),
+          okText: t('modal_overwrite_ok'),
           danger: true
         });
         if (!ok) return;
@@ -1313,7 +1373,7 @@
         const incDiscord = state.mixer.discord.enabled;
         const incMic = state.mixer.mic.enabled;
         btnTrimOverwrite.disabled = true;
-        btnTrimOverwrite.innerText = 'Üzerine Yazılıyor...';
+        btnTrimOverwrite.innerText = t('trim_btn_overwriting');
 
         const res = await Api.call(
           'trim_clip',
@@ -1327,10 +1387,10 @@
           incMic
         );
         btnTrimOverwrite.disabled = false;
-        btnTrimOverwrite.innerText = 'Orijinalin Üzerine Yaz';
+        btnTrimOverwrite.innerText = t('trim_btn_overwrite');
 
         if (res && res.success) {
-          showToast('Orijinal klip kırpılarak güncellendi', 'success');
+          showToast(t('toast_trim_overwritten'), 'success');
           await refreshClipsList();
           loadClipIntoPlayer(res.clip || state.activeClip);
         }
@@ -1343,7 +1403,7 @@
     if (btnDisc10) {
       btnDisc10.addEventListener('click', async () => {
         if (!state.activeClip) return;
-        showToast('Discord için <10 MB sıkıştırılıyor...', 'info');
+        showToast(t('toast_compressing_10'), 'info');
         const res = await Api.call(
           'compress_clip',
           state.activeClip.id,
@@ -1353,10 +1413,10 @@
           state.mixer.mic.enabled
         );
         if (res && res.success) {
-          showToast(`<10 MB sıkıştırıldı (${res.size_mb} MB) ve panoya kopyalandı`, 'success');
+          showToast(t('toast_compressed_10', { size: res.size_mb }), 'success');
           refreshClipsList();
         } else {
-          showToast(`Sıkıştırma hatası: ${(res && res.error) || 'Bilinmeyen hata'}`, 'error');
+          showToast(t('toast_compress_error', { err: (res && res.error) || t('err_unknown') }), 'error');
         }
       });
     }
@@ -1364,7 +1424,7 @@
     if (btnDisc25) {
       btnDisc25.addEventListener('click', async () => {
         if (!state.activeClip) return;
-        showToast('Discord için <25 MB sıkıştırılıyor...', 'info');
+        showToast(t('toast_compressing_25'), 'info');
         const res = await Api.call(
           'compress_clip',
           state.activeClip.id,
@@ -1374,10 +1434,10 @@
           state.mixer.mic.enabled
         );
         if (res && res.success) {
-          showToast(`<25 MB sıkıştırıldı (${res.size_mb} MB) ve panoya kopyalandı`, 'success');
+          showToast(t('toast_compressed_25', { size: res.size_mb }), 'success');
           refreshClipsList();
         } else {
-          showToast(`Sıkıştırma hatası: ${(res && res.error) || 'Bilinmeyen hata'}`, 'error');
+          showToast(t('toast_compress_error', { err: (res && res.error) || t('err_unknown') }), 'error');
         }
       });
     }
@@ -1387,7 +1447,7 @@
       btnExportMix.addEventListener('click', async () => {
         if (!state.activeClip) return;
         btnExportMix.disabled = true;
-        showToast('Seçili ses kanallarıyla dışa aktarılıyor...', 'info');
+        showToast(t('toast_exporting_audio'), 'info');
         const res = await Api.call(
           'export_with_audio_mix',
           state.activeClip.id,
@@ -1398,10 +1458,10 @@
         );
         btnExportMix.disabled = false;
         if (res && res.success) {
-          const modeLabel = res.lossless_audio ? 'Kayıpsız' : 'Temiz Miks';
-          showToast(`${modeLabel} dışa aktarıldı (${res.size_mb} MB) ve panoya kopyalandı`, 'success');
+          const modeLabel = res.lossless_audio ? t('export_mode_lossless') : t('export_mode_mix');
+          showToast(t('toast_export_done', { mode: modeLabel, size: res.size_mb }), 'success');
         } else {
-          showToast(`Dışa aktarma hatası: ${(res && res.error) || 'Bilinmeyen hata'}`, 'error');
+          showToast(t('toast_export_error', { err: (res && res.error) || t('err_unknown') }), 'error');
         }
       });
     }
@@ -1414,7 +1474,7 @@
           !state.mixer.game.enabled || !state.mixer.discord.enabled || !state.mixer.mic.enabled
         );
         if (customMix) {
-          showToast('Seçili ses kanalları hazırlanıp panoya kopyalanıyor...', 'info');
+          showToast(t('toast_preparing_copy'), 'info');
           const res = await Api.call(
             'export_with_audio_mix',
             state.activeClip.id,
@@ -1424,14 +1484,14 @@
             true
           );
           if (res && res.success) {
-            showToast('Seçili ses kanallı video panoya kopyalandı (Ctrl+V)', 'success');
+            showToast(t('toast_copy_selected_ok'), 'success');
           } else {
-            showToast(`Kopyalama hatası: ${(res && res.error) || 'Bilinmeyen hata'}`, 'error');
+            showToast(t('toast_copy_error', { err: (res && res.error) || t('err_unknown') }), 'error');
           }
         } else {
           const ok = await Api.call('copy_to_clipboard', state.activeClip.id);
           if (ok && ok.success !== false) {
-            showToast('Video panoya kopyalandı (Ctrl+V)', 'success');
+            showToast(t('toast_video_copied'), 'success');
           }
         }
       });
@@ -1451,7 +1511,7 @@
       : (state.activeClip?.duration || 1);
 
     const diff = Math.max(0, state.trimOut - state.trimIn);
-    if (durEl) durEl.innerText = `${diff.toFixed(1)} sn`;
+    if (durEl) durEl.innerText = `${diff.toFixed(1)} ${t('unit_sec')}`;
     if (inInput) inInput.value = formatDurationPrecise(state.trimIn);
     if (outInput) outInput.value = formatDurationPrecise(state.trimOut);
 
@@ -1480,9 +1540,9 @@
         if (!blob) return;
         try {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          showToast('Kare PNG olarak panoya kopyalandı (Ctrl+V)', 'success');
+          showToast(t('toast_snapshot_copied'), 'success');
         } catch (_) {
-          showToast('Kare yakalandı', 'info');
+          showToast(t('toast_snapshot_taken'), 'info');
         }
       });
     } catch (e) {
@@ -1496,17 +1556,17 @@
   async function toggleReplayBufferAction() {
     if (state.bufferStatus.is_running) {
       await Api.call('stop_buffer');
-      showToast('Tampon durduruldu', 'info');
+      showToast(t('toast_buffer_stopped'), 'info');
     } else {
       await Api.call('start_buffer');
-      showToast('Replay Buffer başlatıldı', 'success');
+      showToast(t('toast_buffer_started'), 'success');
     }
     pollDiagnostics();
   }
 
   async function triggerInstantClipAction(btnEl, restoreHtml) {
     if (btnEl) btnEl.disabled = true;
-    showToast('Klip belleğe alınıyor ve kaydediliyor...', 'info');
+    showToast(t('toast_clip_saving'), 'info');
     const res = await Api.call('trigger_clip', state.selectedDuration, true);
     if (btnEl) {
       btnEl.disabled = false;
@@ -1514,10 +1574,10 @@
     }
 
     if (res && res.success && res.clip) {
-      showToast(`${res.clip.title} kaydedildi`, 'success');
+      showToast(t('toast_clip_saved', { title: res.clip.title }), 'success');
       await refreshClipsList();
     } else {
-      const errMsg = (res && res.error) ? res.error : 'Klip kaydedilemedi (tampon hazır değil)';
+      const errMsg = (res && res.error) ? res.error : t('toast_clip_failed');
       showToast(errMsg, 'error');
       pollDiagnostics();
     }
@@ -1547,8 +1607,8 @@
     if (btnToggle) btnToggle.addEventListener('click', toggleReplayBufferAction);
     if (btnTrigger) {
       btnTrigger.addEventListener('click', () => {
-        const orig = `${SVG_ICONS.bolt}<span>Şimdi Klip Al</span>`;
-        btnTrigger.innerHTML = `${SVG_ICONS.bolt}<span>Kaydediliyor...</span>`;
+        const orig = `${SVG_ICONS.bolt}<span data-i18n="btn_capture_now">${escapeHtml(t('btn_capture_now'))}</span>`;
+        btnTrigger.innerHTML = `${SVG_ICONS.bolt}<span>${escapeHtml(t('btn_saving'))}</span>`;
         triggerInstantClipAction(btnTrigger, orig);
       });
     }
@@ -1567,8 +1627,8 @@
     if (btnDockClip) {
       btnDockClip.addEventListener('click', () => {
         const hk = state.config.hotkey_clip_default || 'F8';
-        const orig = `${SVG_ICONS.bolt}<span>Klip Al (<span id="dock-hotkey-label">${escapeHtml(hk)}</span>)</span>`;
-        btnDockClip.innerHTML = `${SVG_ICONS.bolt}<span>Kaydediliyor...</span>`;
+        const orig = `${SVG_ICONS.bolt}<span><span data-i18n="dock_clip_btn">${escapeHtml(t('dock_clip_btn'))}</span> (<span id="dock-hotkey-label">${escapeHtml(hk)}</span>)</span>`;
+        btnDockClip.innerHTML = `${SVG_ICONS.bolt}<span>${escapeHtml(t('btn_saving'))}</span>`;
         triggerInstantClipAction(btnDockClip, orig);
       });
     }
@@ -1583,7 +1643,7 @@
         state.config.mic_enabled = nextMic;
         Api.call('save_config', state.config);
         updateDockMicPill();
-        showToast(nextMic ? 'Mikrofon kaydı açıldı' : 'Mikrofon kaydı kapatıldı', 'info');
+        showToast(nextMic ? t('toast_mic_on') : t('toast_mic_off'), 'info');
       });
     }
   }
@@ -1640,15 +1700,15 @@
     const title = document.getElementById('modal-key-title');
 
     const actionNames = {
-      'hotkey_clip_default': 'Ana Klip Tuşu (Varsayılan)',
-      'hotkey_clip_15s': '15 Saniyelik Klip Tuşu',
-      'hotkey_clip_30s': '30 Saniyelik Klip Tuşu',
-      'hotkey_clip_60s': '1 Dakikalık Klip Tuşu',
-      'hotkey_screenshot': 'Ekran Görüntüsü Tuşu',
-      'hotkey_mic_toggle': 'Mikrofon Aç/Kapat Tuşu'
+      'hotkey_clip_default': t('hk_clip_default_modal'),
+      'hotkey_clip_15s': t('hk_clip_15s_modal'),
+      'hotkey_clip_30s': t('hk_clip_30s_modal'),
+      'hotkey_clip_60s': t('hk_clip_60s_modal'),
+      'hotkey_screenshot': t('hk_screenshot_modal'),
+      'hotkey_mic_toggle': t('hk_mic_toggle_modal')
     };
 
-    if (title) title.innerText = actionNames[action] || 'Yeni Tuş Ata';
+    if (title) title.innerText = actionNames[action] || t('modal_key_assign');
     if (modal) modal.style.display = 'flex';
     Api.call('start_hotkey_recording', action);
   }
@@ -1664,7 +1724,7 @@
   // ---------------------------------------------------------------------------
   // 11. THEMED MODALS (ZERO NATIVE POPUPS)
   // ---------------------------------------------------------------------------
-  function showConfirmModal({ title, desc, okText = 'Onayla', cancelText = 'İptal', danger = false }) {
+  function showConfirmModal({ title, desc, okText, cancelText, danger = false }) {
     return new Promise(resolve => {
       const modal = document.getElementById('revs-confirm-modal');
       const titleEl = document.getElementById('confirm-modal-title');
@@ -1674,13 +1734,13 @@
 
       if (!modal) { resolve(false); return; }
 
-      if (titleEl) titleEl.textContent = title || 'İşlemi Onayla';
-      if (descEl) descEl.textContent = desc || 'Bu işlemi yapmak istediğinize emin misiniz?';
+      if (titleEl) titleEl.textContent = title || t('modal_confirm_title');
+      if (descEl) descEl.textContent = desc || t('modal_confirm_desc');
       if (btnOk) {
-        btnOk.textContent = okText;
+        btnOk.textContent = okText || t('modal_confirm');
         btnOk.className = danger ? 'btn btn-danger-confirm' : 'btn btn-primary';
       }
-      if (btnCancel) btnCancel.textContent = cancelText;
+      if (btnCancel) btnCancel.textContent = cancelText || t('modal_cancel');
 
       modal.style.display = 'flex';
 
@@ -1766,7 +1826,7 @@
       card.addEventListener('click', () => {
         const themeId = card.getAttribute('data-theme-id');
         applyTheme(themeId, true);
-        showToast(`Tema uygulandı: ${card.querySelector('strong').textContent}`, 'success');
+        showToast(t('toast_theme_applied', { name: card.querySelector('strong').textContent }), 'success');
       });
     });
 
@@ -1776,24 +1836,38 @@
         applyBgStyle(bgId);
         state.config.bg_style = bgId;
         Api.call('save_config', state.config);
-        showToast(`Ambiyans uygulandı: ${card.querySelector('strong').textContent}`, 'info');
+        showToast(t('toast_ambient_applied', { name: card.querySelector('strong').textContent }), 'info');
       });
     });
 
-    // Clickable Segmented Control Groups
+    // Clickable Segmented Control Groups (including instant zero-reload Language selector)
     document.querySelectorAll('.seg-group[data-config-key]').forEach(group => {
       const cfgKey = group.getAttribute('data-config-key');
       const valType = group.getAttribute('data-value-type') || 'string';
       group.querySelectorAll('.seg-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           group.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           const raw = btn.getAttribute('data-value');
           const val = valType === 'int' ? parseInt(raw, 10) : raw;
           state.config[cfgKey] = val;
+
+          if (cfgKey === 'language') {
+            if (window.RevsI18n && (val === 'tr' || val === 'en')) {
+              window.RevsI18n.setLang(val, val);
+            }
+            const res = await Api.call('save_config', state.config);
+            if (window.RevsI18n) {
+              window.RevsI18n.setLang(val, res && res.effective_language);
+            }
+            pollDiagnostics();
+            showToast(t('toast_lang_updated'), 'info');
+            return;
+          }
+
           Api.call('save_config', state.config);
           updateDockCodecBadge();
-          showToast('Ayar kaydedildi', 'info');
+          showToast(t('toast_setting_saved'), 'info');
         });
       });
     });
@@ -1802,7 +1876,7 @@
     if (audioDevSelect) {
       Api.call('get_audio_devices').then(devs => {
         if (devs && devs.length) {
-          audioDevSelect.innerHTML = '<option value="auto">Otomatik Algıla (Önerilen)</option>';
+          audioDevSelect.innerHTML = `<option value="auto">${escapeHtml(t('mic_auto_detect'))}</option>`;
           devs.forEach(d => {
             const opt = document.createElement('option');
             opt.value = d;
@@ -1815,7 +1889,7 @@
       audioDevSelect.addEventListener('change', (e) => {
         state.config.audio_input_device = e.target.value;
         Api.call('save_config', state.config);
-        showToast('Ayar kaydedildi', 'info');
+        showToast(t('toast_setting_saved'), 'info');
       });
     }
 
@@ -1824,7 +1898,7 @@
       checkOnlyInGame.addEventListener('change', (e) => {
         state.config.only_record_in_game = e.target.checked;
         Api.call('save_config', state.config);
-        showToast('Ayar kaydedildi', 'info');
+        showToast(t('toast_setting_saved'), 'info');
       });
     }
 
@@ -1844,7 +1918,7 @@
   function updateDockCodecBadge() {
     const badge = document.getElementById('dock-codec-badge');
     const sbEncFps = document.getElementById('sidebar-enc-fps');
-    const aspect = (state.config.aspect_mode || 'stretch_16_9') === 'stretch_16_9' ? '4:3 → 16:9' : 'Orijinal';
+    const aspect = (state.config.aspect_mode || 'stretch_16_9') === 'stretch_16_9' ? '4:3 → 16:9' : t('dock_aspect_original');
     const enc = (state.bufferStatus.encoder || state.config.hw_encoder || 'NVENC').toUpperCase();
     const fps = state.config.fps || 60;
     if (badge) badge.innerText = `${aspect} • ${enc}`;
@@ -1878,6 +1952,7 @@
     const dockHk = document.getElementById('dock-hotkey-label');
     if (dockHk && cfg.hotkey_clip_default) dockHk.innerText = cfg.hotkey_clip_default;
 
+    syncSegGroupUI('language', cfg.language || 'auto');
     syncSegGroupUI('game_audio_source', cfg.game_audio_source || 'active_game');
     syncSegGroupUI('hw_encoder', cfg.hw_encoder || 'auto');
     syncSegGroupUI('resolution', cfg.resolution || '1080p');
@@ -1904,6 +1979,7 @@
 
     updateDockMicPill();
     updateDockCodecBadge();
+    updateDefaultDurHint();
   }
 
   function applyStatusToUI(st) {
@@ -1930,7 +2006,7 @@
     if (sbRamBar) sbRamBar.style.width = `${pct}%`;
     if (sbRamTxt) sbRamTxt.innerText = ramStr;
     if (sbAudioLbl) {
-      sbAudioLbl.innerText = st.process_loopback_ok ? 'WASAPI İzolasyon Aktif' : 'Standart Ses Modu';
+      sbAudioLbl.innerText = st.process_loopback_ok ? t('sb_wasapi_active') : t('sb_standard_audio');
     }
     if (navDot) {
       navDot.classList.remove('stopped', 'error');
@@ -1955,10 +2031,10 @@
     const dockToggleBtn = document.getElementById('dock-btn-toggle-buffer');
     if (dockToggleBtn) {
       dockToggleBtn.innerHTML = st.is_running
-        ? `${SVG_ICONS.stop}<span id="dock-toggle-label">Durdur</span>`
-        : `${SVG_ICONS.play}<span id="dock-toggle-label">Başlat</span>`;
+        ? `${SVG_ICONS.stop}<span id="dock-toggle-label">${escapeHtml(t('dock_stop'))}</span>`
+        : `${SVG_ICONS.play}<span id="dock-toggle-label">${escapeHtml(t('dock_start'))}</span>`;
     } else if (dockToggleLbl) {
-      dockToggleLbl.innerText = st.is_running ? 'Durdur' : 'Başlat';
+      dockToggleLbl.innerText = st.is_running ? t('dock_stop') : t('dock_start');
     }
     if (dockRam) dockRam.innerText = ramStr;
     if (dockChGame) dockChGame.classList.toggle('active', Boolean(st.is_running));
@@ -1991,22 +2067,22 @@
 
     if (ringText) {
       if (st.status === 'error' || st.status === 'degraded') {
-        ringText.innerText = 'MOTOR HATASI';
+        ringText.innerText = t('engine_error_status');
         ringText.style.color = 'var(--danger)';
       } else {
-        ringText.innerText = st.is_running ? 'REPLAY BUFFER AKTİF' : 'REPLAY BUFFER KAPALI';
+        ringText.innerText = st.is_running ? t('buffer_active_status') : t('buffer_stopped_status');
         ringText.style.color = st.is_running ? 'var(--success)' : 'var(--text-muted)';
       }
     }
     if (ringSub) {
       ringSub.innerText = st.is_running
-        ? `Son ${curSec} sn RAM'de Hazır (${st.segment_count || 0} segment • 0 Disk I/O)`
-        : 'Arka plan kaydı duraklatıldı';
+        ? t('buffer_ready_sub', { sec: curSec, segs: st.segment_count || 0 })
+        : t('buffer_paused_sub');
     }
     if (btnToggle) {
       btnToggle.innerHTML = st.is_running
-        ? `${SVG_ICONS.stop}<span>Tamponu Durdur</span>`
-        : `${SVG_ICONS.play}<span>Tamponu Başlat</span>`;
+        ? `${SVG_ICONS.stop}<span>${escapeHtml(t('btn_stop_buffer'))}</span>`
+        : `${SVG_ICONS.play}<span>${escapeHtml(t('btn_start_buffer'))}</span>`;
     }
 
     const diagRam = document.getElementById('diag-ram-mb');
@@ -2020,16 +2096,21 @@
     const audioPill = document.getElementById('audio-loopback-status-pill');
 
     if (diagRam) diagRam.innerText = ramStr;
-    if (diagRamSec) diagRamSec.innerText = `${curSec} / ${maxSec} sn`;
+    if (diagRamSec) diagRamSec.innerText = `${curSec} / ${maxSec} ${t('unit_sec')}`;
     if (diagRamBar) diagRamBar.style.width = `${pct}%`;
     if (diagGame) diagGame.innerText = gameName;
     if (diagPid) {
       diagPid.innerText = st.current_game_pid
-        ? `Süreç Kilitli (PID ${st.current_game_pid})`
-        : 'Aktif oyun bekleniyor';
+        ? t('telemetry_pid_locked', { pid: st.current_game_pid })
+        : t('telemetry_waiting_game');
     }
     if (diagEnc) diagEnc.innerText = (st.encoder || 'NVENC').toUpperCase();
-    if (diagCap) diagCap.innerText = st.source || (st.capture_backend || 'wgc').toUpperCase();
+    if (diagCap) {
+      let srcTxt = st.source || (st.capture_backend || 'wgc').toUpperCase();
+      if (srcTxt === 'Beklemede') srcTxt = t('status_idle');
+      else if (srcTxt === 'Oyun Bekleniyor (Uyku Modu)') srcTxt = t('status_sleep_waiting');
+      diagCap.innerText = srcTxt;
+    }
     if (diagAudio && st.audio_mode_label) diagAudio.innerText = st.audio_mode_label;
     if (audioPill && st.audio_mode_label) audioPill.innerText = st.audio_mode_label;
   }
@@ -2045,7 +2126,7 @@
         state.config = currentCfg;
         applyConfigToUI(currentCfg);
         closeKeyRecordModal();
-        showToast('Kısayol tuşu başarıyla atandı', 'success');
+        showToast(t('toast_hotkey_assigned'), 'success');
       }
     }
   }

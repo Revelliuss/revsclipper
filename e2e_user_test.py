@@ -14,6 +14,7 @@ Validates in real Chromium at BOTH 1280x800 and 2560x1440 in BOTH Neon Purple & 
 """
 
 import os
+import re
 import sys
 import time
 import tempfile
@@ -60,6 +61,7 @@ def run_e2e():
                     tag = f"{vw}x{vh}_{theme_id}"
                     print(f"\n[{tag}] Verifying SSR theme, 4 tabs, mixer, settings & screenshots...")
 
+                    main.config_mgr.set("language", "tr")
                     main.config_mgr.set("theme", theme_id)
                     main.config_mgr.set("bg_style", bg_style)
 
@@ -202,6 +204,118 @@ def run_e2e():
                     report_rows.append((tag, first_bg, max(ov1, ov2, ov3, ov4), len(console_errors), len(page_errors), "PASS"))
                     print(f"  [OK] {tag}: bg={first_bg}, max_overflow={max(ov1,ov2,ov3,ov4)}px, 0 console/page errors, 4 shots saved")
                     context.close()
+
+            # -----------------------------------------------------------------
+            # ENGLISH (EN) MODE E2E VERIFICATION AT 1280x800 & 2560x1440
+            # Verifies live zero-reload switch to EN, 0px overflow, 0 JS errors,
+            # and ZERO untranslated Turkish chars (excluding 'Türkçe' & clip/game names)
+            # -----------------------------------------------------------------
+            tr_char_re = re.compile(r"[ğĞşŞıİöÖüÜçÇ]")
+            allowed_dynamic_ids = {
+                "hero-clip-title", "hero-clip-game", "player-clip-title", "player-game-badge",
+                "titlebar-game-text", "sidebar-game-name", "dock-game-name", "diag-game-name",
+                "setting-library-path",
+            }
+            for vw, vh in [(1280, 800), (2560, 1440)]:
+                tag = f"{vw}x{vh}_en"
+                print(f"\n[{tag}] Verifying live switch to English (en), 0px overflow & zero untranslated TR chars...")
+                main.config_mgr.set("language", "tr")
+                main.config_mgr.set("theme", "purple")
+                main.config_mgr.set("bg_style", "aurora")
+
+                context = browser.new_context(viewport={"width": vw, "height": vh})
+                page = context.new_page()
+                console_errors = []
+                page_errors = []
+                page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+                page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+
+                page.goto(url, wait_until="networkidle")
+
+                # Switch to English live via Settings -> Language segmented button (zero reload!)
+                page.click("#nav-ayarlar")
+                page.wait_for_timeout(140)
+                page.click("#seg-language .seg-btn[data-value='en']")
+                page.wait_for_timeout(240)
+                assert page.evaluate("document.documentElement.getAttribute('lang')") == "en", f"[{tag}] <html lang> not updated to 'en'"
+                assert main.config_mgr.get("language") == "en", f"[{tag}] language='en' not persisted"
+
+                def assert_no_tr_chars(view_label):
+                    leaks = page.evaluate(
+                        """(excludedIds) => {
+                            const ex = new Set(excludedIds);
+                            const out = [];
+                            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                            let n;
+                            while ((n = walker.nextNode())) {
+                                const txt = (n.nodeValue || '').trim();
+                                if (!txt) continue;
+                                const el = n.parentElement;
+                                if (!el) continue;
+                                const style = getComputedStyle(el);
+                                if (style.display === 'none' || style.visibility === 'hidden') continue;
+                                if (el.offsetWidth === 0 && el.offsetHeight === 0) continue;
+                                // Skip native 'Türkçe' language selector button & clip/game name elements
+                                if (txt === 'Türkçe') continue;
+                                if (el.closest('#seg-language .seg-btn[data-value="tr"]')) continue;
+                                if (el.closest('.clip-heading, .badge-tag, .hero-clip-title, .hero-game-chip, .player-title-text')) continue;
+                                if (el.id && ex.has(el.id)) continue;
+                                if (el.tagName === 'OPTION' && el.value !== 'all' && el.value !== 'auto') continue;
+                                if (/[ğĞşŞıİöÖüÜçÇ]/.test(txt)) {
+                                    out.push({ tag: el.tagName, id: el.id || '', cls: el.className || '', txt });
+                                }
+                            }
+                            return out;
+                        }""",
+                        list(allowed_dynamic_ids),
+                    )
+                    assert not leaks, f"[{tag}/{view_label}] Untranslated Turkish characters found in EN mode: {leaks}"
+
+                max_en_ov = 0
+                # Check all 5 Settings subtabs in EN
+                for subtab in ("subtab-themes", "subtab-audio", "subtab-encoder", "subtab-hotkeys", "subtab-storage"):
+                    page.click(f".settings-tab-btn[data-subtab='{subtab}']")
+                    page.wait_for_timeout(120)
+                    ov = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+                    assert ov <= 0, f"[{tag}] Overflow on Settings/{subtab}: {ov}px"
+                    max_en_ov = max(max_en_ov, ov)
+                    assert_no_tr_chars(f"settings:{subtab}")
+
+                # Check Kliplerim (My Clips) in EN
+                page.click("#nav-klipler")
+                page.wait_for_timeout(160)
+                ov = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+                assert ov <= 0, f"[{tag}] Overflow on My Clips: {ov}px"
+                max_en_ov = max(max_en_ov, ov)
+                assert_no_tr_chars("my_clips")
+
+                # Check Studio Player + Live Audio Mixer in EN
+                page.click('.clip-item[data-id="starter_demo_multitrack"] .clip-media')
+                page.wait_for_timeout(240)
+                assert page.inner_text("#pill-mix-game").strip() == "ON"
+                ov = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+                assert ov <= 0, f"[{tag}] Overflow on Studio Player: {ov}px"
+                max_en_ov = max(max_en_ov, ov)
+                assert_no_tr_chars("studio_player")
+
+                # Check Capture & Buffer Center in EN
+                page.click("#nav-tampon")
+                page.wait_for_timeout(160)
+                ov = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+                assert ov <= 0, f"[{tag}] Overflow on Capture & Buffer: {ov}px"
+                max_en_ov = max(max_en_ov, ov)
+                assert_no_tr_chars("capture_buffer")
+
+                # Also verify SSR directly loads in English on fresh page reload
+                page.reload(wait_until="networkidle")
+                assert page.evaluate("document.documentElement.getAttribute('lang')") == "en"
+                assert page.evaluate("window.__REVS_BOOT__ && window.__REVS_BOOT__.effective_language") == "en"
+
+                assert len(console_errors) == 0, f"[{tag}] Console errors: {console_errors}"
+                assert len(page_errors) == 0, f"[{tag}] Page errors: {page_errors}"
+                report_rows.append((tag, "en (SSR+Live)", max_en_ov, len(console_errors), len(page_errors), "PASS"))
+                print(f"  [OK] {tag}: lang=en verified across all tabs & 5 settings subtabs, max_overflow={max_en_ov}px, 0 TR leaks, 0 errors")
+                context.close()
 
             browser.close()
 

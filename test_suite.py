@@ -430,9 +430,12 @@ def run_test_suite():
             assert forbidden not in js_content, f"Forbidden legacy reference still in app.js: {forbidden}"
 
         # Zero raw Windows emojis in UI HTML/JS
+        with open(os.path.join(base_dir, "web", "i18n.js"), "r", encoding="utf-8") as f:
+            i18n_content = f.read()
         emoji_re = re.compile(r"[\U0001F300-\U0001FAFF\u26A1\u2702\u23F1\u23F9\u25B6\u2B50\u26A0\u270F]")
         assert not emoji_re.search(html_content), f"Raw emoji found in index.html: {emoji_re.findall(html_content)[:5]}"
         assert not emoji_re.search(js_content), f"Raw emoji found in app.js: {emoji_re.findall(js_content)[:5]}"
+        assert not emoji_re.search(i18n_content), f"Raw emoji found in i18n.js: {emoji_re.findall(i18n_content)[:5]}"
 
         # Zero native popups
         native_popups = re.findall(r"(?<![.\w])(alert|confirm|prompt)\s*\(", js_content)
@@ -445,6 +448,104 @@ def run_test_suite():
         )
     except Exception as e:
         record_fail("DOM, API, Zero Marker/Emoji/Popup Integrity", str(e))
+
+    # -------------------------------------------------------------------------
+    # TEST 9: Revs Ecosystem i18n (ecosystem_prefs, LCID auto, SSR lang, OSD/Tray, i18n.js parity)
+    # -------------------------------------------------------------------------
+    orig_eco_path = main.ECOSYSTEM_PREFS_FILE
+    orig_win_lcid = main._get_windows_ui_language_id
+    try:
+        assert main.DEFAULT_SETTINGS.get("language") == "auto"
+        assert main.DEFAULT_CONFIG.get("language") == "auto"
+
+        # 9a. Direct tr / en preference bypasses ecosystem_prefs & LCID
+        assert main.resolve_effective_language("tr") == "tr"
+        assert main.resolve_effective_language("en") == "en"
+
+        # 9b. ecosystem_prefs.json priority when language == "auto"
+        tmp_eco = os.path.join(_TMP_ROOT.name, "ecosystem_prefs.json")
+        main.ECOSYSTEM_PREFS_FILE = tmp_eco
+        with open(tmp_eco, "w", encoding="utf-8") as f:
+            json.dump({"effective_language": "en"}, f)
+        main._get_windows_ui_language_id = lambda: 0x041F  # Turkish LCID
+        assert main.resolve_effective_language("auto") == "en", "ecosystem_prefs.json must take precedence over Windows LCID"
+
+        with open(tmp_eco, "w", encoding="utf-8") as f:
+            json.dump({"effective_language": "tr"}, f)
+        main._get_windows_ui_language_id = lambda: 0x0409  # English LCID
+        assert main.resolve_effective_language("auto") == "tr", "ecosystem_prefs.json 'tr' must take precedence over EN LCID"
+
+        # 9c. Missing ecosystem_prefs.json falls back to Windows LCID (0x1F -> tr, else en)
+        os.remove(tmp_eco)
+        main._get_windows_ui_language_id = lambda: 0x041F  # tr-TR (primary 0x1F)
+        assert main.resolve_effective_language("auto") == "tr"
+        main._get_windows_ui_language_id = lambda: 0x0409  # en-US (primary 0x09)
+        assert main.resolve_effective_language("auto") == "en"
+        main._get_windows_ui_language_id = lambda: 0x0407  # de-DE (primary 0x07 -> en)
+        assert main.resolve_effective_language("auto") == "en"
+
+        # 9d. SSR <html lang="en"> + window.__REVS_BOOT__ language & effective_language
+        main.config_mgr.set("language", "en")
+        ssr_en = main.render_ssr_index_html().decode("utf-8")
+        assert '<html lang="en"' in ssr_en, "SSR did not inject <html lang=\"en\">"
+        m_boot = re.search(r"window\.__REVS_BOOT__\s*=\s*(\{.*?\});", ssr_en)
+        assert m_boot, "window.__REVS_BOOT__ missing in SSR output"
+        boot_obj = json.loads(m_boot.group(1))
+        assert boot_obj.get("language") == "en" and boot_obj.get("effective_language") == "en"
+
+        # 9e. Python-side bilingual OSD, system tray & audio mode strings in EN
+        assert main.tr_py("osd_clip_saved_title") == "⚡ Clip Saved"
+        assert main.tr_py("osd_clip_saved_sub", game="CS2") == "CS2 • Saving..."
+        assert main.tr_py("osd_clip_empty_sub") == "Buffer is not ready yet"
+        tray_en = main.get_tray_menu_labels()
+        assert tray_en["open"] == "Open Revs Clipper Studio"
+        assert tray_en["clip"] == "Capture Clip"
+        assert tray_en["exit"] == "Exit"
+        assert main.tr_py("audio_mode_multitrack") == "Multi-Track: Game + Discord + Mic"
+        assert main.tr_py("audio_mode_multitrack", lang="tr") == "Çok Kanallı: Oyun + Discord + Mik"
+        assert set(main.PY_I18N["tr"].keys()) == set(main.PY_I18N["en"].keys()), "PY_I18N tr/en key mismatch"
+
+        # 9f. web/i18n.js 100% TR/EN key parity + all data-i18n keys in index.html exist in DICT
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        node_check = subprocess.run(
+            [
+                "node", "-e",
+                (
+                    "const m = require('./web/i18n.js');"
+                    "const trK = Object.keys(m.DICT.tr).sort();"
+                    "const enK = Object.keys(m.DICT.en).sort();"
+                    "const onlyTr = trK.filter(k => !Object.prototype.hasOwnProperty.call(m.DICT.en, k));"
+                    "const onlyEn = enK.filter(k => !Object.prototype.hasOwnProperty.call(m.DICT.tr, k));"
+                    "console.log(JSON.stringify({trCount: trK.length, enCount: enK.length, onlyTr, onlyEn, keys: trK}));"
+                ),
+            ],
+            cwd=base_dir,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        assert node_check.returncode == 0, f"Node i18n check failed: {node_check.stderr}"
+        i18n_info = json.loads(node_check.stdout)
+        assert i18n_info["onlyTr"] == [] and i18n_info["onlyEn"] == [], f"i18n.js key mismatch: {i18n_info}"
+        assert i18n_info["trCount"] >= 100, f"Too few i18n keys: {i18n_info['trCount']}"
+
+        html_i18n_keys = set(
+            re.findall(r'data-i18n(?:-(?:html|placeholder|title|aria))?="([^"]+)"', html_content)
+        )
+        dict_key_set = set(i18n_info["keys"])
+        missing_i18n_keys = sorted(k for k in html_i18n_keys if k not in dict_key_set)
+        assert missing_i18n_keys == [], f"Missing data-i18n keys in web/i18n.js: {missing_i18n_keys}"
+
+        record_pass(
+            "Revs Ecosystem i18n (ecosystem_prefs, LCID, SSR lang, OSD/Tray, i18n.js parity)",
+            f"({i18n_info['trCount']} TR/EN keys 100% matched, {len(html_i18n_keys)} HTML keys OK)",
+        )
+    except Exception as e:
+        record_fail("Revs Ecosystem i18n (ecosystem_prefs, LCID, SSR lang, OSD/Tray, i18n.js parity)", str(e))
+    finally:
+        main.ECOSYSTEM_PREFS_FILE = orig_eco_path
+        main._get_windows_ui_language_id = orig_win_lcid
+        main.config_mgr.set("language", "auto")
 
     print("\n" + "=" * 72)
     passed = sum(1 for _, ok, _ in results if ok)

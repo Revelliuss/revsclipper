@@ -211,6 +211,9 @@ SHARED_BIN_DIR = r"C:\Program Files\Revs\Shared\bin"
 INSTALLED_APP_DIR = r"C:\Program Files\Revs\Revs_Clipper_Studio"
 REVS_MANIFEST_DIR = os.path.join(PROGRAM_DATA, "Revs", "installed")
 REVS_MANIFEST_FILE = os.path.join(REVS_MANIFEST_DIR, "revs_clipper_studio.json")
+ECOSYSTEM_PREFS_FILE = os.environ.get("REVS_ECOSYSTEM_PREFS_FILE") or os.path.join(
+    PROGRAM_DATA, "Revs", "ecosystem_prefs.json"
+)
 
 
 def _default_data_dir():
@@ -277,15 +280,18 @@ def _ensure_directories():
 _ensure_directories()
 
 
-def configure_paths(data_dir=None, library_dir=None, reload_managers=True):
+def configure_paths(data_dir=None, library_dir=None, reload_managers=True, ecosystem_prefs_file=None):
     """Redirect all data/library paths dynamically (used for isolated tests & dev sandboxing)."""
     global APP_SYS_DIR, LIBRARY_DIR, CLIPS_DIR, EXPORTS_DIR, SCREENSHOTS_DIR
     global THUMBNAILS_DIR, AUDIO_CACHE_DIR, INDEX_FILE, CONFIG_FILE, INSTANCE_LOCK_FILE
+    global ECOSYSTEM_PREFS_FILE
 
     if data_dir is not None:
         APP_SYS_DIR = os.path.abspath(data_dir)
     if library_dir is not None:
         LIBRARY_DIR = os.path.abspath(library_dir)
+    if ecosystem_prefs_file is not None:
+        ECOSYSTEM_PREFS_FILE = os.path.abspath(ecosystem_prefs_file)
 
     CLIPS_DIR = os.path.join(LIBRARY_DIR, "Clips")
     EXPORTS_DIR = os.path.join(LIBRARY_DIR, "Exports")
@@ -396,6 +402,7 @@ if not _IS_HEALTH_CHECK:
 # 5. CONFIGURATION MANAGER
 # -----------------------------------------------------------------------------
 DEFAULT_CONFIG = {
+    "language": "auto",                     # auto, tr, en (Revs Ecosystem standard)
     "theme": "purple",                      # purple, cyan, oled, emerald, crimson, sakura, blue, amber
     "bg_style": "aurora",                   # aurora, grid, hologram, none
     "default_clip_seconds": 30,             # 15, 30, 45, 60, 120
@@ -423,6 +430,140 @@ DEFAULT_CONFIG = {
     "hotkey_screenshot": "F11",
     "hotkey_mic_toggle": "Alt+M",
 }
+DEFAULT_SETTINGS = DEFAULT_CONFIG
+
+
+# -----------------------------------------------------------------------------
+# 5B. REVS ECOSYSTEM COMMON LANGUAGE RESOLVER & PYTHON BILINGUAL STRINGS (TR/EN)
+# -----------------------------------------------------------------------------
+def _get_windows_ui_language_id():
+    """Return Windows GetUserDefaultUILanguage() LCID (0 on non-Windows/error)."""
+    if sys.platform != "win32":
+        return 0
+    try:
+        return int(ctypes.windll.kernel32.GetUserDefaultUILanguage())
+    except Exception:
+        return 0
+
+
+def resolve_effective_language(lang_pref=None):
+    """Resolve effective UI language ('tr' or 'en') per Revs Ecosystem standard.
+
+    Priority when lang_pref == 'auto':
+      1. ECOSYSTEM_PREFS_FILE -> effective_language (shared across R-E-V apps)
+      2. Windows GetUserDefaultUILanguage() -> primary language 0x1F == 'tr', else 'en'
+    """
+    if lang_pref is None:
+        if "config_mgr" in globals() and config_mgr is not None:
+            lang_pref = config_mgr.get("language", "auto")
+        else:
+            lang_pref = "auto"
+
+    pref = str(lang_pref or "auto").strip().lower()
+    if pref in ("tr", "en"):
+        return pref
+
+    # 1. Shared Revs Ecosystem preference file
+    try:
+        prefs_path = ECOSYSTEM_PREFS_FILE
+        if prefs_path and os.path.isfile(prefs_path):
+            with open(prefs_path, "r", encoding="utf-8") as f:
+                eco_data = json.load(f)
+            if isinstance(eco_data, dict):
+                eco_eff = str(eco_data.get("effective_language") or "").strip().lower()
+                if eco_eff in ("tr", "en"):
+                    return eco_eff
+                eco_lang = str(eco_data.get("language") or "").strip().lower()
+                if eco_lang in ("tr", "en"):
+                    return eco_lang
+    except Exception:
+        pass
+
+    # 2. Windows UI Language (primary language ID = LCID & 0x3FF; Turkish = 0x1F)
+    lcid = _get_windows_ui_language_id()
+    if (int(lcid) & 0x3FF) == 0x1F:
+        return "tr"
+    return "en"
+
+
+PY_I18N = {
+    "tr": {
+        "osd_clip_saved_title": "⚡ Klip Alındı",
+        "osd_clip_saved_sub": "{game} • Kaydediliyor...",
+        "osd_clip_failed_title": "Klip Alınamadı",
+        "osd_clip_empty_sub": "Tampon bellekte henüz kayıt yok",
+        "osd_clip_error_title": "Klip Kayıt Hatası",
+        "osd_screenshot_title": "Ekran Görüntüsü Alındı",
+        "osd_screenshot_sub": "{game} • Panoya Kopyalandı",
+        "osd_mic_title": "Mikrofon: {state}",
+        "osd_mic_sub": "Kayıt Ses Kanalı Güncellendi",
+        "state_on": "Açık",
+        "state_off": "Kapalı",
+        "tray_open": "Revs Clipper Studio'yu Aç",
+        "tray_clip": "Klip Al",
+        "tray_exit": "Çıkış",
+        "dialog_select_folder": "Klasör Seç",
+        "dialog_select_library": "Kütüphane Klasörünü Seç",
+        "audio_mode_multitrack": "Çok Kanallı: Oyun + Discord + Mik",
+        "audio_mode_standard": "Standart: Sistem + Mik",
+        "audio_mode_game_locked": "Oyun Kilitli ({game}) + Discord + Mik",
+        "audio_mode_system_no_discord": "Çok Kanallı: Sistem (Discord Hariç) + Discord + Mik",
+        "err_buffer_empty": "Tampon bellekte henüz kayıtlı video segmenti yok (Tampon kapalı veya yakalama başlamadı).",
+        "err_clip_mux": "Klip mux hatası: {err}",
+        "err_loopback_fallback": "Process Loopback yedek moda geçti: {detail}",
+        "err_loopback_start": "Process Loopback başlatılamadı: {detail}",
+        "default_game_name": "Oyun",
+    },
+    "en": {
+        "osd_clip_saved_title": "⚡ Clip Saved",
+        "osd_clip_saved_sub": "{game} • Saving...",
+        "osd_clip_failed_title": "Clip Failed",
+        "osd_clip_empty_sub": "Buffer is not ready yet",
+        "osd_clip_error_title": "Clip Save Error",
+        "osd_screenshot_title": "Screenshot Captured",
+        "osd_screenshot_sub": "{game} • Copied to Clipboard",
+        "osd_mic_title": "Microphone: {state}",
+        "osd_mic_sub": "Recording Audio Track Updated",
+        "state_on": "On",
+        "state_off": "Off",
+        "tray_open": "Open Revs Clipper Studio",
+        "tray_clip": "Capture Clip",
+        "tray_exit": "Exit",
+        "dialog_select_folder": "Select Folder",
+        "dialog_select_library": "Select Library Folder",
+        "audio_mode_multitrack": "Multi-Track: Game + Discord + Mic",
+        "audio_mode_standard": "Standard: System + Mic",
+        "audio_mode_game_locked": "Game Locked ({game}) + Discord + Mic",
+        "audio_mode_system_no_discord": "Multi-Track: System (No Discord) + Discord + Mic",
+        "err_buffer_empty": "No video segments buffered yet (Buffer stopped or capture not started).",
+        "err_clip_mux": "Clip mux error: {err}",
+        "err_loopback_fallback": "Process Loopback fell back to standard mode: {detail}",
+        "err_loopback_start": "Process Loopback failed to start: {detail}",
+        "default_game_name": "Game",
+    },
+}
+
+
+def tr_py(key, lang=None, **kwargs):
+    """Return localized Python-side string for OSD, system tray, audio mode, or dialogs."""
+    eff = lang if lang in ("tr", "en") else resolve_effective_language()
+    table = PY_I18N.get(eff, PY_I18N["en"])
+    template = table.get(key, PY_I18N["en"].get(key, key))
+    if kwargs:
+        try:
+            return template.format(**kwargs)
+        except Exception:
+            return template
+    return template
+
+
+def get_tray_menu_labels(lang=None):
+    """Return localized system tray menu labels."""
+    return {
+        "open": tr_py("tray_open", lang=lang),
+        "clip": tr_py("tray_clip", lang=lang),
+        "exit": tr_py("tray_exit", lang=lang),
+    }
 
 
 class ConfigManager:
@@ -1387,7 +1528,7 @@ class MultiTrackAudioEngine:
         self.process_loopback_ok = False
         self.audio_mode = "standard"  # "multitrack" or "standard"
         self.game_capture_mode = "all_except_discord"  # "active_game" or "all_except_discord"
-        self.audio_mode_label = "Standart: Sistem + Mik"
+        self.audio_mode_label = tr_py("audio_mode_standard")
         self.active_game_pid = None
         self.discord_pid = None
         self.discord_detected = False
@@ -1399,6 +1540,17 @@ class MultiTrackAudioEngine:
         self._fallback_game_thread = None
         self._mic_thread = None
         self._attach_lock = threading.Lock()
+
+    def get_audio_mode_label(self, lang=None):
+        """Return localized audio mode label dynamically based on active language."""
+        if not self.process_loopback_ok or self.audio_mode != "multitrack":
+            return tr_py("audio_mode_standard", lang=lang)
+        if self.game_capture_mode == "active_game" and self.active_game_pid:
+            gname = game_watcher.current_game or tr_py("default_game_name", lang=lang)
+            return tr_py("audio_mode_game_locked", lang=lang, game=gname)
+        if self._game_capturer is not None:
+            return tr_py("audio_mode_system_no_discord", lang=lang)
+        return tr_py("audio_mode_multitrack", lang=lang)
 
     def set_ui_playback_active(self, active):
         if active:
@@ -1459,7 +1611,7 @@ class MultiTrackAudioEngine:
         self.process_loopback_ok = pl_ok
         if pl_ok:
             self.audio_mode = "multitrack"
-            self.audio_mode_label = "Çok Kanallı: Oyun + Discord + Mik"
+            self.audio_mode_label = tr_py("audio_mode_multitrack")
             self._reconcile_process_loopback()
             self._watcher_thread = threading.Thread(
                 target=self._discord_watcher_loop, name="ProcessAudioWatcher", daemon=True
@@ -1468,8 +1620,8 @@ class MultiTrackAudioEngine:
         else:
             self.audio_mode = "standard"
             self.game_capture_mode = "all_except_discord"
-            self.audio_mode_label = "Standart: Sistem + Mik"
-            self.last_error = f"Process Loopback yedek moda geçti: {pl_detail}"
+            self.audio_mode_label = tr_py("audio_mode_standard")
+            self.last_error = tr_py("err_loopback_fallback", detail=pl_detail)
             self._fallback_game_thread = threading.Thread(
                 target=self._fallback_system_loop, name="FallbackSystemAudio", daemon=True
             )
@@ -1558,8 +1710,8 @@ class MultiTrackAudioEngine:
                     self.process_loopback_ok = False
                     self.audio_mode = "standard"
                     self.game_capture_mode = "all_except_discord"
-                    self.audio_mode_label = "Standart: Sistem + Mik"
-                    self.last_error = f"Process Loopback başlatılamadı: {g_cap.last_error}"
+                    self.audio_mode_label = tr_py("audio_mode_standard")
+                    self.last_error = tr_py("err_loopback_start", detail=g_cap.last_error)
                     if not (self._fallback_game_thread and self._fallback_game_thread.is_alive()):
                         self._fallback_game_thread = threading.Thread(
                             target=self._fallback_system_loop, daemon=True
@@ -1585,10 +1737,10 @@ class MultiTrackAudioEngine:
             self.discord_pid = new_dpid
             self.discord_detected = new_dpid is not None
             if self.game_capture_mode == "active_game":
-                gname = game_watcher.current_game or "Oyun"
-                self.audio_mode_label = f"Oyun Kilitli ({gname}) + Discord + Mik"
+                gname = game_watcher.current_game or tr_py("default_game_name")
+                self.audio_mode_label = tr_py("audio_mode_game_locked", game=gname)
             else:
-                self.audio_mode_label = "Çok Kanallı: Sistem (Discord Hariç) + Discord + Mik"
+                self.audio_mode_label = tr_py("audio_mode_system_no_discord")
 
     def _discord_watcher_loop(self):
         """Watch active game PID & Discord PID changes every 1.2s for seamless audio isolation."""
@@ -1987,10 +2139,11 @@ class ReplayBufferEngine:
             "audio_mode": self.audio_engine.audio_mode,
             "game_capture_mode": self.audio_engine.game_capture_mode,
             "game_audio_source": config_mgr.get("game_audio_source", "active_game"),
-            "audio_mode_label": self.audio_engine.audio_mode_label,
+            "audio_mode_label": self.audio_engine.get_audio_mode_label(),
             "process_loopback_ok": self.audio_engine.process_loopback_ok,
             "discord_detected": self.audio_engine.discord_detected,
             "audio_error": self.audio_engine.last_error,
+            "effective_language": resolve_effective_language(),
         }
 
     def _evict_old_segments_locked(self, now_mono):
@@ -2439,9 +2592,9 @@ class ReplayBufferEngine:
         """Stage 2 (Async/Sync): FFmpeg 4-track MP4 mux, thumbnail, ffprobe, and library registration."""
         ok, mux_err = mux_multitrack_mp4(raw_v_data, tracks, clip_full_path)
         if not ok:
-            self.last_error = f"Klip mux hatası: {mux_err}"
+            self.last_error = tr_py("err_clip_mux", err=mux_err)
             if notify_on_error:
-                NoFocusOSD.show("Klip Kayıt Hatası", str(mux_err)[:60])
+                NoFocusOSD.show(tr_py("osd_clip_error_title"), str(mux_err)[:60])
             return {"success": False, "error": self.last_error}
 
         silent_run(
@@ -2535,12 +2688,10 @@ class ReplayBufferEngine:
                     all_segs.append((self._current_seg_start, now_mono, cur_bytes))
 
         if not all_segs:
-            err = self.last_error or (
-                "Tampon bellekte henüz kayıtlı video segmenti yok (Tampon kapalı veya yakalama başlamadı)."
-            )
+            err = self.last_error or tr_py("err_buffer_empty")
             self.last_error = err
             if not wait_for_finish:
-                NoFocusOSD.show("Klip Alınamadı", "Tampon bellekte henüz kayıt yok")
+                NoFocusOSD.show(tr_py("osd_clip_failed_title"), tr_py("osd_clip_empty_sub"))
             return {"success": False, "error": err}
 
         selected = [s for s in all_segs if s[1] >= cutoff]
@@ -2574,7 +2725,7 @@ class ReplayBufferEngine:
 
         # Instant feedback BEFORE waiting for FFmpeg mux (<20ms perceived latency!)
         play_audio_cue()
-        NoFocusOSD.show("⚡ Klip Alındı", f"{game_name} • Kaydediliyor...")
+        NoFocusOSD.show(tr_py("osd_clip_saved_title"), tr_py("osd_clip_saved_sub", game=game_name))
         snapshot_ms = round((time.perf_counter() - t_snap_start) * 1000.0, 2)
 
         mux_args = (
@@ -3010,7 +3161,7 @@ def take_game_screenshot():
 
     if os.path.exists(dest_path):
         copy_file_to_clipboard(dest_path)
-        NoFocusOSD.show("📸 Ekran Görüntüsü Alındı", f"{game_name} • Panoya Kopyalandı")
+        NoFocusOSD.show(tr_py("osd_screenshot_title"), tr_py("osd_screenshot_sub", game=game_name))
         play_audio_cue()
         return {"success": True, "path": dest_path, "filename": shot_name}
     return {"success": False, "error": "Screenshot failed"}
@@ -3230,8 +3381,8 @@ class GlobalHotkeyManager:
         elif combo == config_mgr.get("hotkey_mic_toggle", "Alt+M"):
             curr = config_mgr.get("mic_enabled", True)
             config_mgr.set("mic_enabled", not curr)
-            state_str = "Açık" if not curr else "Kapalı"
-            NoFocusOSD.show(f"Mikrofon: {state_str}", "Kayıt Ses Kanalı Güncellendi")
+            state_str = tr_py("state_on") if not curr else tr_py("state_off")
+            NoFocusOSD.show(tr_py("osd_mic_title", state=state_str), tr_py("osd_mic_sub"))
             play_audio_cue()
             return True
         return False
@@ -3246,7 +3397,7 @@ hotkey_manager = GlobalHotkeyManager(
 # 16. SSR THEME INJECTION & HTTP 206 RANGE STREAMING SERVER (PORT 48950)
 # -----------------------------------------------------------------------------
 def render_ssr_index_html():
-    """Render web/index.html with saved data-theme, data-bg-style, theme icon & window.__REVS_BOOT__."""
+    """Render web/index.html with saved lang, data-theme, data-bg-style, theme icon & window.__REVS_BOOT__."""
     base_web = os.path.join(get_resource_dir(), "web")
     html_path = os.path.join(base_web, "index.html")
     with open(html_path, "r", encoding="utf-8") as f:
@@ -3258,13 +3409,20 @@ def render_ssr_index_html():
     bg_style = str(config_mgr.get("bg_style", "aurora") or "aurora")
     if bg_style not in ("aurora", "grid", "hologram", "none"):
         bg_style = "aurora"
+    lang_pref = str(config_mgr.get("language", "auto") or "auto").strip().lower()
+    if lang_pref not in ("auto", "tr", "en"):
+        lang_pref = "auto"
+    effective_lang = resolve_effective_language(lang_pref)
 
+    html = re.sub(r'(<html\b[^>]*\blang=")[^"]*(")', rf'\g<1>{effective_lang}\2', html, count=1)
     html = re.sub(r'data-theme="[^"]*"', f'data-theme="{theme}"', html, count=1)
     html = re.sub(r'data-bg-style="[^"]*"', f'data-bg-style="{bg_style}"', html, count=1)
     html = html.replace("app_icon_purple.png", f"app_icon_{theme}.png")
 
     boot_payload = {
         "config": config_mgr.data,
+        "language": lang_pref,
+        "effective_language": effective_lang,
         "clips": library_mgr.clips,
         "status": replay_engine.get_status(),
         "library_dir": LIBRARY_DIR,
@@ -3490,7 +3648,12 @@ class ClipperRequestHandler(BaseHTTPRequestHandler):
             config_mgr.update(post_data)
             if config_mgr.get("game_audio_source", "active_game") != prev_src:
                 replay_engine.audio_engine.reconcile_now()
-            self._send_json(200, {"success": True, "config": config_mgr.data})
+            replay_engine.audio_engine.audio_mode_label = replay_engine.audio_engine.get_audio_mode_label()
+            self._send_json(200, {
+                "success": True,
+                "config": config_mgr.data,
+                "effective_language": resolve_effective_language(),
+            })
             return
 
         elif path == "/api/screenshot":
@@ -3635,7 +3798,12 @@ class AppApi:
         config_mgr.update(new_config)
         if config_mgr.get("game_audio_source", "active_game") != prev_src:
             replay_engine.audio_engine.reconcile_now()
-        return {"success": True, "config": config_mgr.data}
+        replay_engine.audio_engine.audio_mode_label = replay_engine.audio_engine.get_audio_mode_label()
+        return {
+            "success": True,
+            "config": config_mgr.data,
+            "effective_language": resolve_effective_language(),
+        }
 
     def start_buffer(self):
         ok = replay_engine.start()
