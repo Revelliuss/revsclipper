@@ -4,7 +4,7 @@
 ; ==============================================================================
 
 #define MyAppName "Revs Clipper Studio"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Revs Studio"
 #define MyAppExeName "Revs_Clipper_Studio.exe"
 #define MyAppId "{{3F8B1C92-6A4D-4E70-B215-9E4A7301C804}"

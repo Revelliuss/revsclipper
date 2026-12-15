@@ -61,7 +61,7 @@ except Exception:
 
 APP_ID = "revs_clipper_studio"
 APP_NAME = "Revs Clipper Studio"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 
 THEME_BG_COLORS = {
     "purple": "#0C0A14",
